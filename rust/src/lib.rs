@@ -27,7 +27,9 @@ mod plugin;
 mod session;
 mod state;
 
-pub use plugin::{params, plug};
+// Two lines: the host build.rs finds a plugin by the line `pub use plugin::plug;`.
+pub use plugin::params;
+pub use plugin::plug;
 
 use serde_json::{json, Map, Value};
 use wbs_plugin::reply::json_error;
