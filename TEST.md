@@ -16,6 +16,17 @@ The command uses [test/module-test.json](test/module-test.json). It checks these
 | The XTM, headless, on MOIP → WEB RTC | At least 1 module (`.rtc-in`: NO PEER, or NO TAP) |
 | `GET /api/webrtc` (only when the Tap answers) | The keys `host`, `turn`, `max`, `sessions` |
 
+The backup leg of a panel page (it starts headless Chrome with a fake microphone and its own dry-run Tap on a spare
+port; run it by hand from the XTM root):
+
+```sh
+node WebRTC.WBSps.ca/test/backup-leg-chrome.mjs --tap-bin ../Ward-Beck-Audio-Tap/target/release/ward-beck-audio-tap
+```
+
+It checks the slot of each panel id (M7886.1 → stn1, M494.8 → line8) and the stereo 128 kb/s answer, then runs
+`web/backup-leg.ts` as turret 1's page. It passes when the Tap lists `stn1` writing `wbs-webrtc-stn1`, live, with at
+least 50 Opus frames. 2026-12-13: PASS, 55 frames in 1.0 s, buffer 54 ms.
+
 A real browser as the WHIP peer (it starts headless Chrome; run it by hand):
 
 ```sh

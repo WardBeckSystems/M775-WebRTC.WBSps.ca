@@ -17,7 +17,7 @@
  * WEB RTC OUT (a WHEP player, one module each): INPUT, the flow that it sends; the lamp green while it sends; the
  * bars; CLOSE.
  *
- * With no session, one idle module says NO PEER. The model number top right is empty until the user gives one.
+ * With no session, one idle module says NO PEER. The model numbers top right: WRX-1 (IN), WTX-1 (OUT).
  */
 
 import { registerApiHover, type ApiTarget } from '../../src/app/api-hover';
@@ -34,8 +34,15 @@ const COLS = 8;
 /** The two bar slots of a session's meter. Why: the Opus track is stereo; Pod22Rack8 fills `[data-meter-ch]`. */
 const bars = (id: number): string =>
   `<div class="rc-tx-bars rtc-bars" data-rtc-bars="${id}"><span class="rc-tx-pair"><div class="rc-tx-bar" data-meter-ch="0"></div><div class="rc-tx-bar" data-meter-ch="1"></div></span></div>`;
-/** The top of a module: WBS, the screw, and the empty model number. Why: the user has not given a model number. */
-const TOP = '<div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span></span></div>';
+/**
+ * The model numbers (XTM.WBSps.ca#91, 2026-12-13): WRX-1 = WEB RTC IN (receive), WTX-1 = WEB RTC OUT (transmit).
+ * Why: the function-letter style of the Tap's own modules (ADR-40 / ADG-40, PTP-RX, UDT-A), not an M number: the M
+ * numbers are the hardware catalogue (tools/module_names.tsv), and no WRX / WTX is there or in any face.
+ */
+const RX_MODEL = 'WRX-1';
+const TX_MODEL = 'WTX-1';
+/** The top of a module: WBS, the screw, and the model number. */
+const TOP = (model: string): string => `<div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>${model}</span></div>`;
 
 /**
  * Gives the lamp's class and its tip for a WHIP session.
@@ -59,7 +66,7 @@ function inHtml(s: RtcSession): string {
   const [lamp, tip] = inLamp(s);
   const slip = s.slips > 0 ? `<span class="rtc-slips" title="${s.slips} slips: the buffer went empty or too full">${dotName(`${s.slips} SLIP`, COLS, '', 'red')}</span>` : '';
   return `<section class="wbs-mod ir-mod rtc-mod rtc-in" data-rtc="${s.id}" aria-label="WebRTC peer ${esc(s.name)}">
-    ${TOP}
+    ${TOP(RX_MODEL)}
     <div class="wbs-mod-grp" data-title="PEER" title="${esc(`${s.name}: ${netTip(s)}`)}">${dotName(s.name.toUpperCase(), COLS, '', 'yellow')}</div>
     <div class="wbs-mod-grp"><i class="rtc-lamp ${lamp}" title="${esc(tip)}"></i></div>
     <div class="wbs-mod-grp rtc-meter">${bars(s.id)}</div>
@@ -72,7 +79,7 @@ function inHtml(s: RtcSession): string {
 /** Gives the HTML of one WEB RTC OUT module (a WHEP player). Why: the face draws the rack again at each change. */
 function outHtml(s: RtcSession): string {
   return `<section class="wbs-mod ir-mod rtc-mod rtc-out" data-rtc="${s.id}" aria-label="WebRTC player of ${esc(s.flow)}">
-    ${TOP}
+    ${TOP(TX_MODEL)}
     <div class="wbs-mod-grp" data-title="INPUT" title="${esc(`${s.flow}: the flow it sends; ${s.error || netTip(s)}`)}">${dotName(s.flow.replace(/^wbs-/, '').toUpperCase(), COLS, '', s.live ? 'green' : 'red')}</div>
     <div class="wbs-mod-grp"><i class="rtc-lamp ${s.live ? 'lit' : 'bad'}" title="${esc(s.live ? 'sending' : s.error || 'not sending')}"></i></div>
     <div class="wbs-mod-grp rtc-meter">${bars(s.id)}</div>
@@ -85,7 +92,7 @@ function outHtml(s: RtcSession): string {
 function idleHtml(): string {
   const tip = webrtc.online ? `A peer connects with WHIP: POST /api/webrtc/whip/<peer> (the SDP offer). A player with WHEP: POST /api/webrtc/whep/<flow>.` : 'The Tap does not answer';
   return `<section class="wbs-mod ir-mod rtc-mod rtc-in ir-idle" aria-label="WebRTC: no peer">
-    ${TOP}
+    ${TOP(RX_MODEL)}
     <div class="wbs-mod-grp" data-title="PEER" title="${esc(tip)}">${dotName(webrtc.online ? 'NO PEER' : 'NO TAP', COLS, '', 'red')}</div>
     <div class="wbs-mod-grp"><i class="rtc-lamp"></i></div>
     <div class="wbs-mod-grp rtc-meter">${bars(0)}</div>

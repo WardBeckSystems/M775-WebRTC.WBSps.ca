@@ -13,18 +13,27 @@ The XTM shows it under **MOIP → WEB RTC**.
 
 ## Decisions (XTM.WBSps.ca#91)
 
-| Question | Decision |
-|---|---|
-| Alignment of the legs | Step on switch. The PCM keeps its latency; the backup is approx. 50 ms later. |
-| Turret return | One stereo Opus track (headset L/R, speaker summed in), 128 kb/s, in-band FEC. |
-| TURN | LAN only first. An optional TURN URL (`turn`, empty by default) is given to the pages. |
-| Opus library | libopus (crate `opus-codec`, built from source, no system library). |
-| WebRTC library | `str0m` (sans-IO) with its pure-Rust crypto (no OpenSSL on Windows and macOS). |
-| Model number | Not given yet. The model number top right of the modules is empty. |
+Each one is the recommendation of the proposal (its section 5), taken 2026-12-13 (2026|59) so the work could finish.
+Say so in the issue to overturn any of them.
+
+| Question | Decision | Why |
+|---|---|---|
+| Alignment of the legs | Step on switch. The PCM keeps its latency; the backup is approx. 50 ms later. | The primary path must not get slower for a failure that is rare; an intercom takes a 20-60 ms step at a failover. |
+| Turret return | One stereo Opus track (headset L/R, speaker summed in), 128 kb/s, in-band FEC. | One track is one jitter buffer and one A/B state per turret. |
+| TURN | LAN only first. An optional TURN URL (`turn`, empty by default) is given to the pages. | The turrets are on the plant LAN today; off-site turrets later need only the setting, no code. |
+| Opus library | libopus (crate `opus-codec`, built from source, no system library). | Mature, its FEC and loss concealment are proven. Revisit a pure-Rust codec when the Windows/macOS builds must have no C toolchain. |
+| WebRTC library | `str0m` (sans-IO) with its pure-Rust crypto (no OpenSSL on Windows and macOS). | It runs in the Tap's own threads and clock, with no async runtime and no system crypto. |
+| Model numbers | **WRX-1** = WEB RTC IN, **WTX-1** = WEB RTC OUT. | The function-letter style of the Tap's own modules (ADR-40 / ADG-40, PTP-RX, UDT-A). Not an M number: those are the hardware catalogue (`tools/module_names.tsv`), and WRX / WTX are in no catalogue or face. |
+| Who sends the backup leg | The panel page itself: a turret page (:789n) sends its microphone to `whip/stn<n>`, a line page (:788n) to `whip/line<n>` (`web/backup-leg.ts`). | The proposal's build step 5: "turret pages open their backup leg automatically". A hardware turret's own encoder can send the same WHIP later; the Tap does not care who sends. |
+
+The backup leg of a page: no browser processing (echo cancel, noise suppression, gain are off; the COMS chain does
+them on both legs alike); the TURN URL from `GET /api/webrtc`; a try again each 5 s when the Tap is gone. A page
+with no microphone access (an http:// origin other than localhost, or a refused permission) sends nothing and says so
+once in the console; its PCM leg is not touched.
 
 ## The face
 
-**WEB RTC IN** (one module for each WHIP peer):
+**WEB RTC IN**, model WRX-1 (one module for each WHIP peer):
 
 | Control | What it does |
 |---|---|
@@ -34,7 +43,7 @@ The XTM shows it under **MOIP → WEB RTC**.
 | OUT | The MXL flow `wbs-webrtc-<peer>`, for the router and the COMS. "<n> SLIP" in red when the buffer slipped. |
 | CLOSE | Ends the session. |
 
-**WEB RTC OUT** (one module for each WHEP player): INPUT (the flow that it sends), the lamp (green while it
+**WEB RTC OUT**, model WTX-1 (one module for each WHEP player): INPUT (the flow that it sends), the lamp (green while it
 sends), the bars, CLOSE.
 
 With no session, one idle module shows NO PEER.
@@ -86,6 +95,8 @@ This repository is a submodule of the Tap at `modules/WebRTC.WBSps.ca` and of th
 | `web/index.ts` | The face: one module for each session |
 | `web/webrtc.ts` | The state: the polls of /api/webrtc and /api/coms (`ab`), CLOSE |
 | `web/webrtc.css` | The face's layout |
+| `web/backup-leg.ts` | The backup leg of a turret / line page: its microphone to the Tap with WHIP (src/app.ts calls it on a panel page) |
+| `test/backup-leg-chrome.mjs` | The backup leg end to end: headless Chrome → a dry-run Tap |
 
 ## Licence
 
