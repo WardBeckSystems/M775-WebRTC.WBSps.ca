@@ -259,4 +259,79 @@ mod tests {
         assert_eq!(server.join().unwrap(), "closed");
         assert!(got.load(Ordering::Relaxed) >= 10, "{} of {sent} frames came through", got.load(Ordering::Relaxed));
     }
+
+    /// A real browser as the WHIP peer: headless Chrome sends an oscillator as Opus to a session on this machine.
+    /// Run by hand (it starts Chrome): `cargo test -p wbs-webrtc -- --ignored chrome`.
+    #[test]
+    #[ignore]
+    fn chrome_whip_interop() {
+        use std::io::{BufRead, BufReader, Read, Write};
+        let page = r#"<!doctype html><script>
+          (async () => {
+            const ac = new AudioContext(); const o = ac.createOscillator(); const d = ac.createMediaStreamDestination();
+            o.connect(d); o.start();
+            const pc = new RTCPeerConnection();
+            pc.addTransceiver(d.stream.getAudioTracks()[0], { direction: 'sendonly' });
+            await pc.setLocalDescription(await pc.createOffer());
+            const r = await fetch('/whip', { method: 'POST', headers: { 'Content-Type': 'application/sdp' }, body: pc.localDescription.sdp });
+            await pc.setRemoteDescription({ type: 'answer', sdp: await r.text() });
+          })();
+        </script>"#;
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = l.local_addr().unwrap().port();
+        let got = Arc::new(std::sync::atomic::AtomicU64::new(0));
+        let stop = Arc::new(AtomicBool::new(false));
+        let (g2, s2) = (got.clone(), stop.clone());
+        std::thread::spawn(move || {
+            // Chrome opens spare connections that send nothing: each is answered on its own thread.
+            for c in l.incoming().flatten() {
+                let (g2, s2) = (g2.clone(), s2.clone());
+                std::thread::spawn(move || {
+                let mut r = BufReader::new(c.try_clone().unwrap());
+                let mut first = String::new();
+                r.read_line(&mut first).unwrap();
+                let mut len = 0usize;
+                loop {
+                    let mut h = String::new();
+                    r.read_line(&mut h).unwrap();
+                    if h.trim().is_empty() { break; }
+                    if let Some(v) = h.to_ascii_lowercase().strip_prefix("content-length:") { len = v.trim().parse().unwrap(); }
+                }
+                if first.trim().is_empty() { return; }
+                let mut body = vec![0u8; len];
+                r.read_exact(&mut body).unwrap();
+                let (ct, out) = if first.starts_with("POST /whip") {
+                    let (rtc, sock, answer) = open(&String::from_utf8(body).unwrap()).expect("answer");
+                    let (g, s) = (g2.clone(), s2.clone());
+                    std::thread::spawn(move || run(0, rtc, &sock, Box::new(Count(g)), &s));
+                    ("application/sdp", answer)
+                } else {
+                    ("text/html", page.to_string())
+                };
+                let mut c = c;
+                let _ = write!(c, "HTTP/1.1 201 OK\r\nContent-Type: {ct}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{out}", out.len());
+                });
+            }
+        });
+        let prof = std::env::temp_dir().join(format!("wbs-webrtc-chrome-{port}"));
+        let mut chrome = std::process::Command::new("google-chrome")
+            .args(["--headless=new", "--no-sandbox", "--no-first-run", "--autoplay-policy=no-user-gesture-required"])
+            .arg(format!("--user-data-dir={}", prof.display()))
+            .arg(format!("http://127.0.0.1:{port}/"))
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .spawn()
+            .expect("google-chrome");
+        let t0 = Instant::now();
+        while t0.elapsed() < Duration::from_secs(20) && got.load(Ordering::Relaxed) < 50 {
+            std::thread::sleep(Duration::from_millis(100));
+        }
+        let _ = chrome.kill();
+        let _ = chrome.wait();
+        stop.store(true, Ordering::Release);
+        let _ = std::fs::remove_dir_all(prof);
+        let n = got.load(Ordering::Relaxed);
+        eprintln!("chrome: {n} Opus frames in {:.1} s", t0.elapsed().as_secs_f64());
+        assert!(n >= 50, "{n} frames from Chrome");
+    }
 }

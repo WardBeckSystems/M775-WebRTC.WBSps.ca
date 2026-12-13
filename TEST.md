@@ -1,0 +1,45 @@
+# Test: WEB RTC
+
+## Automated test
+
+Run this command in the XTM ([XTM.WBSps.ca](https://github.com/WardBeckSystems/XTM.WBSps.ca)):
+
+```sh
+node tools/module-test.mjs WebRTC.WBSps.ca
+```
+
+The command uses [test/module-test.json](test/module-test.json). It checks these items:
+
+| Check | What it checks |
+|---|---|
+| `cargo test -p wbs-webrtc` | Peer names and the flow name rule. A WHIP offer gets a recvonly Opus answer with a host candidate, and the client takes it; a WHEP offer gets a sendonly answer; a bad offer is refused (400, not 500). End to end on this machine: ICE, DTLS, SRTP, and 10 Opus frames from a client into a session. The decoder: frames in order give 20 ms each; a lost frame is concealed (FEC and PLC) with no hole; a late frame gives nothing. The jitter buffer: frames ±10 ms late pass with no slip; an underrun and an overrun each count one. A new WHIP of the same peer stops the old session. The routes and POST `close` / `turn`. |
+| The XTM, headless, on MOIP → WEB RTC | At least 1 module (`.rtc-in`: NO PEER, or NO TAP) |
+| `GET /api/webrtc` (only when the Tap answers) | The keys `host`, `turn`, `max`, `sessions` |
+
+A real browser as the WHIP peer (it starts headless Chrome; run it by hand):
+
+```sh
+cargo test -p wbs-webrtc -- --ignored chrome
+```
+
+Chrome sends an oscillator as Opus to a session on this machine. The test passes at 50 frames.
+
+## Test by hand
+
+You need a Tap with this plugin, and the COMS.
+
+1. Open MOIP → WEB RTC. Make sure that one module shows NO PEER.
+2. On a second machine on the LAN, open a page that sends its microphone with WHIP to
+   `http://<tap>:8467/api/webrtc/whip/stn1` (see the example in [README.md](README.md#api)).
+3. Make sure that a WEB RTC IN module shows STN1 in yellow, the bars move, and OUT shows `RTC STN1` in green.
+   `GET /api/webrtc` gives the session with `rtt_ms` and `loss`.
+4. Open INTERCOM. With turret 1's PCM working, make sure that the lamp on the WEB RTC module is green (leg A).
+5. Stop turret 1's PCM (unplug its AES67 stream). Make sure that the lamp goes amber within 20 ms and the turret is
+   still heard (leg B). Start the PCM again. Make sure that the lamp goes green after 2 s.
+6. Close the page on the second machine. Make sure that the module goes within 30 s, and that the lamp of turret 1
+   is not amber while its PCM works.
+7. WHEP: open a page that plays `POST /api/webrtc/whep/<flow>` of a tone flow. Make sure that a WEB RTC OUT module
+   shows the flow, the lamp is green and the tone plays.
+
+Last test by hand: not done yet. 2026-12-13: the Chrome test above passed on this machine (58 Opus frames in 3.1 s);
+the face was seen headless with the Tap shut out (one module, NO TAP).
