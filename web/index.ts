@@ -17,7 +17,7 @@
  * WEB RTC OUT (a WHEP player, one module each): INPUT, the flow that it sends; the lamp green while it sends; the
  * bars; CLOSE.
  *
- * With no session, one idle module says NO PEER. The model numbers top right: WRX-1 (IN), WTX-1 (OUT).
+ * With no session, one idle module says NO PEER. The model numbers top right: M775 (IN), M775T (OUT).
  */
 
 import { registerApiHover, type ApiTarget } from '../../src/app/api-hover';
@@ -35,12 +35,13 @@ const COLS = 8;
 const bars = (id: number): string =>
   `<div class="rc-tx-bars rtc-bars" data-rtc-bars="${id}"><span class="rc-tx-pair"><div class="rc-tx-bar" data-meter-ch="0"></div><div class="rc-tx-bar" data-meter-ch="1"></div></span></div>`;
 /**
- * The model numbers (XTM.WBSps.ca#91, 2026-12-13): WRX-1 = WEB RTC IN (receive), WTX-1 = WEB RTC OUT (transmit).
- * Why: the function-letter style of the Tap's own modules (ADR-40 / ADG-40, PTP-RX, UDT-A), not an M number: the M
- * numbers are the hardware catalogue (tools/module_names.tsv), and no WRX / WTX is there or in any face.
+ * The model numbers (XTM.WBSps.ca#91, 2026-12-13): M775 = WEB RTC IN (the intercom's backup receiver), M775T = WEB RTC
+ * OUT (its transmit variant). Why: the user's numbering rule (2026-12-13, "make suggestions on WBS styling"): a new
+ * function takes a free number in its family's range. M775 is free in the M77x intercom/data family (M772 Data
+ * Transmit Receive, M773 / M774 Intercom) of tools/module_names.tsv, and in no face.
  */
-const RX_MODEL = 'WRX-1';
-const TX_MODEL = 'WTX-1';
+const RX_MODEL = 'M775';
+const TX_MODEL = 'M775T';
 /** The top of a module: WBS, the screw, and the model number. */
 const TOP = (model: string): string => `<div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>${model}</span></div>`;
 
