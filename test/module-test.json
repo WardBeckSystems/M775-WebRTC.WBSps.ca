@@ -1,0 +1,9 @@
+{
+  "views": [
+    {"view": "webrtc", "minModules": 1, "selectors": {".rtc-in": 1}}
+  ],
+  "rust": {"crates": ["wbs-webrtc"]},
+  "api": [
+    {"path": "/api/webrtc", "keys": ["host", "turn", "max", "sessions"]}
+  ]
+}

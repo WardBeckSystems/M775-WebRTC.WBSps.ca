@@ -1,0 +1,12 @@
+/*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
+/* The styles of the WEB RTC rack (WebRTC.WBSps.ca/web/index.ts): one module for each WebRTC session.
+   Why a separate file: the face's layout only. The materials and the ink come from the theme tokens.
+   The meters use the micro POD-22 bars of the transmitters (.rc-tx-bars). */
+.rtc-mod { gap: 4px; }
+.rtc-lamp { display: block; margin: 0 auto; width: 11px; height: 11px; border-radius: 50%; background: #3a3a3a; box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.6); }
+.rtc-lamp.lit { background: #4ade80; box-shadow: 0 0 6px #22c55e; }
+.rtc-lamp.amber { background: #fbbf24; box-shadow: 0 0 6px #f59e0b; }
+.rtc-lamp.bad { background: #ef4444; box-shadow: 0 0 6px #dc2626; }
+.rtc-meter { flex: 1 1 0; min-height: 0; display: flex; }
+.rtc-meter .rtc-bars { height: auto; min-height: 52px; }
+.rtc-slips { display: block; margin-top: 2px; }

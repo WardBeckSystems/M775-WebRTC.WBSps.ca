@@ -1,0 +1,23 @@
+[package]
+name = "wbs-webrtc"
+description = "WEB RTC: WebRTC (Opus) audio in and out of the MXL pool, WHIP in to wbs-webrtc-<peer> and WHEP out of any flow; the backup leg of the intercom (XTM.WBSps.ca#91)"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+publish.workspace = true
+
+[dependencies]
+# Opus by libopus (built from its source by the crate, no system library), FEC and PLC (XTM.WBSps.ca#91 decision).
+opus-codec = "0.2"
+serde_json.workspace = true
+# WebRTC sans-IO; the pure-Rust crypto, so that Windows and macOS build with no OpenSSL (XTM.WBSps.ca#91).
+str0m = { version = "0.26", default-features = false, features = ["rust-crypto"] }
+wbs-log.workspace = true
+wbs-mxl.workspace = true
+wbs-net.workspace = true
+wbs-common.workspace = true
+wbs-plugin.workspace = true
+wbs-rackio.workspace = true
+
+[build-dependencies]
+wbs-plugin-build.workspace = true
