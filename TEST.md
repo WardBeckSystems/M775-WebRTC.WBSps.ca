@@ -14,6 +14,7 @@ The command uses [test/module-test.json](test/module-test.json). It checks these
 |---|---|
 | `cargo test -p wbs-webrtc` | Peer names and the flow name rule. A WHIP offer gets a recvonly Opus answer with a host candidate, and the client takes it; a WHEP offer gets a sendonly answer; a bad offer is refused (400, not 500). End to end on this machine: ICE, DTLS, SRTP, and 10 Opus frames from a client into a session. The decoder: frames in order give 20 ms each; a lost frame is concealed (FEC and PLC) with no hole; a late frame gives nothing. The jitter buffer: frames ±10 ms late pass with no slip; an underrun and an overrun each count one. A new WHIP of the same peer stops the old session. The routes and POST `close` / `turn`. |
 | The XTM, headless, on MOIP → WEB RTC | At least 1 module (`.rtc-in`: NO PEER, or NO TAP) |
+| The same view with a made-up reply of the Tap | Turret 1 heard on its backup and a guest (two M775), and a player of the master (M775T): the name on each screen |
 | `GET /api/webrtc` (only when the Tap answers) | The keys `host`, `turn`, `max`, `sessions` |
 
 The backup leg of a panel page (it starts headless Chrome with a fake microphone and its own dry-run Tap on a spare

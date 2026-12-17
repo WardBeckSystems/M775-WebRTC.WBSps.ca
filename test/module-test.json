@@ -1,6 +1,7 @@
 {
   "views": [
-    {"view": "webrtc", "minModules": 1, "selectors": {".rtc-in": 1}}
+    {"view": "webrtc", "minModules": 1, "selectors": {".rtc-in": 1}},
+    {"view": "webrtc", "golden": "webrtc-sessions", "mock": {"/api/webrtc": {"host": "192.0.2.1", "turn": "", "max": 32, "sessions": [{"id": 1, "kind": "whip", "name": "stn1", "flow": "wbs-webrtc-stn1", "up_s": 60, "connected": true, "live": true, "age_s": 0.01, "packets": 3000, "rtt_ms": 2, "loss": 0, "buffer_ms": 50, "slips": 0, "concealed": 0, "dbfs": [-20, -23], "error": ""}, {"id": 2, "kind": "whip", "name": "guest", "flow": "wbs-webrtc-guest", "up_s": 60, "connected": true, "live": true, "age_s": 0.01, "packets": 3000, "rtt_ms": 2, "loss": 0, "buffer_ms": 50, "slips": 0, "concealed": 0, "dbfs": [-20, -23], "error": ""}, {"id": 3, "kind": "whep", "name": "wbs-flow-master-stereo", "flow": "wbs-flow-master-stereo", "up_s": 60, "connected": true, "live": true, "age_s": 0.01, "packets": 3000, "rtt_ms": 2, "loss": 0, "buffer_ms": 50, "slips": 0, "concealed": 0, "dbfs": [-18, -18], "error": ""}]}, "/api/coms": {"ab": {"stn1": "B"}}}, "says": {".rtc-in [data-dm]": "STN1", ".rtc-in:nth-of-type(2) [data-dm]": "GUEST", ".rtc-out [data-dm]": "FLOW-MASTER-STEREO"}}
   ],
   "rust": {"crates": ["wbs-webrtc"]},
   "api": [

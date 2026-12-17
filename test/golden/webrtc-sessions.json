@@ -1,0 +1,38 @@
+{
+  "view": "webrtc-sessions",
+  "modules": [
+    {
+      "model": "M775",
+      "keys": 1,
+      "lit": [],
+      "dm": [
+        "STN1",
+        "[\"STN1    \",0,0,1,\"#ffd21f\",\"rgba(255, 210, 31, 0.09)\",1.25,0.3]",
+        "RTC STN1",
+        "[\"RTC STN1\",0,0,1,\"#39ff6e\",\"rgba(57, 255, 110, 0.08)\",1.25,0.3]"
+      ]
+    },
+    {
+      "model": "M775",
+      "keys": 1,
+      "lit": [],
+      "dm": [
+        "GUEST",
+        "[\"GUEST   \",0,0,1,\"#ffd21f\",\"rgba(255, 210, 31, 0.09)\",1.25,0.3]",
+        "RTC GUEST",
+        "[\"        \",0,0,1,\"#39ff6e\",\"rgba(57, 255, 110, 0.08)\",1.25,0.3]",
+        "[\"RTC GUEST   RTC GUEST\",0,0,1,\"#39ff6e\",\"transparent\",1.25,0.3]"
+      ]
+    },
+    {
+      "model": "M775T",
+      "keys": 1,
+      "lit": [],
+      "dm": [
+        "FLOW-MASTER-STEREO",
+        "[\"        \",0,0,1,\"#39ff6e\",\"rgba(57, 255, 110, 0.08)\",1.25,0.3]",
+        "[\"FLOW-MASTER-STEREO   FLOW-MASTER-STEREO\",0,0,1,\"#39ff6e\",\"transparent\",1.25,0.3]"
+      ]
+    }
+  ]
+}
