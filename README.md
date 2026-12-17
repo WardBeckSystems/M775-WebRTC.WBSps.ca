@@ -59,7 +59,7 @@ Open the XTM at [#webrtc](https://xtm.wbsps.ca/#webrtc). The [Ward-Beck Audio Ta
 
 **M775T Web RTC Out**
 
-1. SET a web player to a Tap flow.
+1. TYPE <Tap>/api/webrtc/whep/<flow> in a web player.
 2. WATCH the flow come up at INPUT.
 3. WATCH the lamp turn green: it sends.
 4. WATCH the bars. The player hears this.
