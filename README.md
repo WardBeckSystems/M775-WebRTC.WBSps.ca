@@ -1,5 +1,12 @@
 # WEB RTC
 
+<!-- made:top -->
+| Module | What it does | Live module | Archive document | Core code |
+|---|---|---|---|---|
+| **M775 Web RTC In** | A WEBRTC SENDER INTO THE TAP | [#webrtc](https://xtm.wbsps.ca/#webrtc) | new module | [wbs-webrtc](https://github.com/WardBeckSystems/WebRTC.WBSps.ca/tree/main/rust/src) |
+| **M775T Web RTC Out** | A FLOW OF THE TAP TO A WEBRTC PLAYER | [#webrtc](https://xtm.wbsps.ca/#webrtc) | new module | [wbs-webrtc](https://github.com/WardBeckSystems/WebRTC.WBSps.ca/tree/main/rust/src) |
+<!-- /made:top -->
+
 Two modules that bring WebRTC (Opus) audio into the Ward-Beck Audio Tap and send it out, with no install at the far end
 but a web browser ([XTM.WBSps.ca#91](https://github.com/WardBeckSystems/XTM.WBSps.ca/issues/91)).
 
@@ -16,25 +23,45 @@ and back to A after 2 s healthy, with a 5 ms crossfade.
 
 The XTM shows it under **MOIP → WEB RTC**.
 
-## Decisions (XTM.WBSps.ca#91)
+## Front
 
-Each one is the recommendation of the proposal (its section 5), taken 2026-12-13 (2026|59) so the work could finish.
-Say so in the issue to overturn any of them.
+<!-- made:front -->
+<img src="docs/front.png" alt="The front of the M775 Web RTC In" height="420">
+<!-- /made:front -->
 
-| Question | Decision | Why |
-|---|---|---|
-| Alignment of the legs | Step on switch. The PCM keeps its latency; the backup is approx. 50 ms later. | The primary path must not get slower for a failure that is rare; an intercom takes a 20-60 ms step at a failover. |
-| Turret return | One stereo Opus track (headset L/R, speaker summed in), 128 kb/s, in-band FEC. | One track is one jitter buffer and one A/B state per turret. |
-| TURN | LAN only first. An optional TURN URL (`turn`, empty by default) is given to the pages. | The turrets are on the plant LAN today; off-site turrets later need only the setting, no code. |
-| Opus library | libopus (crate `opus-codec`, built from source, no system library). | Mature, its FEC and loss concealment are proven. Revisit a pure-Rust codec when the Windows/macOS builds must have no C toolchain. |
-| WebRTC library | `str0m` (sans-IO) with its pure-Rust crypto (no OpenSSL on Windows and macOS). | It runs in the Tap's own threads and clock, with no async runtime and no system crypto. |
-| Model numbers | **M775** = WEB RTC IN, **M775T** = WEB RTC OUT (its transmit variant). | The house numbering rule: a new function takes a free number in its family's range. M775 is free in the M77x intercom/data family (M772 Data Transmit Receive, M773 and M774 Intercom) of the catalogue (`tools/module_names.tsv`) and in every face. |
-| Who sends the backup leg | The panel page itself: a turret page (:789n) sends its microphone to `whip/stn<n>`, a line page (:788n) to `whip/line<n>` (`web/backup-leg.ts`). | The proposal's build step 5: "turret pages open their backup leg automatically". A hardware turret's own encoder can send the same WHIP later; the Tap does not care who sends. |
+## In its bucket
 
-The backup leg of a page: no browser processing (echo cancel, noise suppression, gain are off; the COMS chain does
-them on both legs alike); the TURN URL from `GET /api/webrtc`; a try again each 5 s when the Tap is gone. A page
-with no microphone access (an http:// origin other than localhost, or a refused permission) sends nothing and says so
-once in the console; its PCM leg is not touched.
+<!-- made:bucket -->
+<img src="docs/bucket.png" alt="The whole bucket: WEBRTC in the XTM" width="100%">
+<!-- /made:bucket -->
+
+## Its board
+
+<!-- made:board -->
+Hold the model number M775 for 0.6 s: the board opens.
+
+<img src="docs/pcb.png" alt="The board: IN, GUIDE, CIRCUIT, SETTINGS, OUT" width="100%">
+<!-- /made:board -->
+
+## How to use
+
+<!-- made:use -->
+Open the XTM at [#webrtc](https://xtm.wbsps.ca/#webrtc). The [Ward-Beck Audio Tap](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap) must run on the same computer.
+
+**M775 Web RTC In**
+
+1. SET up a turret page with its microphone.
+2. WATCH its name come up at PEER.
+3. PICK its flow in another module.
+4. WATCH the bars move when you talk.
+
+**M775T Web RTC Out**
+
+1. SET a web player to a Tap flow.
+2. WATCH the flow come up at INPUT.
+3. WATCH the lamp turn green: it sends.
+4. WATCH the bars. The player hears this.
+<!-- /made:use -->
 
 ## Controls
 
@@ -59,7 +86,35 @@ A module comes by itself when a sender or a player connects, and goes when it le
 | The bars | The level of the flow. |
 | CLOSE | Ends the session. |
 
+## Ins and outs
+
+<!-- made:io -->
+M775: in: nothing; out: audio.
+
+M775T: in: audio; out: nothing.
+
+Control by a protocol: each line of [Parameters](#parameters) has the same path in NMOS IS-12, NMOS IS-07 (a tally), Ember+ and SMPTE ST 2138. By RPC, `webrtc/turn` is `GetWebrtcTurn` and `SetWebrtcTurn`.
+<!-- /made:io -->
+
 ## API
+
+<!-- made:api -->
+The Tap answers on `http://localhost:8467`. The answers below are from a Tap with no settings, cut where "…" stands. Send a body with `curl -s localhost:8467/<route> -d '<body>'`.
+
+**`GET /api/webrtc`**: each session (WHIP or WHEP) with its state, RTT, loss, buffer and levels; the TURN URL.
+
+```json
+{ "host": "192.0.2.20", "turn": "", "max": 32, "sessions": [] }
+```
+
+**`POST /api/webrtc`**. The answer is the new state, as `GET` gives it.
+
+```jsonc
+{"turn":""}
+```
+
+**`POST /api/webrtc/whip/stn1`**
+<!-- /made:api -->
 
 | Method and path | Body | Answer |
 |---|---|---|
@@ -83,13 +138,133 @@ const r = await fetch(`${tap}/api/webrtc/whip/stn1`, { method: 'POST', headers: 
 await pc.setRemoteDescription({ type: 'answer', sdp: await r.text() });
 ```
 
+## Parameters
+
+<!-- made:params -->
+| Path | Label | Kind | Range | Unit | Step |  |
+|---|---|---|---|---|---|---|
+| `webrtc/turn` | WEB RTC · TURN (empty = LAN only) | text | – | – | – | get, set |
+
+All of them, with their values now: `GET /api/params`.
+<!-- /made:params -->
+
+## Hooks and handles
+
+<!-- made:hooks -->
+### DSP and engine
+
+Crate [`wbs-webrtc`](https://github.com/WardBeckSystems/WebRTC.WBSps.ca/tree/main/rust/src)
+
+| Public item | What it does |
+|---|---|
+| `fn plug()` | Registers the WEB RTC plugin and declares its parameters. |
+| `fn params() -> Vec<wbs_plugin::params::Param>` | Gives the WEB RTC parameters for the registry: webrtc/…. |
+| `const FLOW_PREFIX: &str = "wbs-webrtc-"` | The start of each flow that a WHIP peer writes. |
+| `const MAX_SESSIONS: usize = 32` | The most sessions at one time (WHIP and WHEP together). |
+| `fn flow_id(peer: &str) -> String` | Gives the MXL flow of a WHIP peer: `stn1` → `wbs-webrtc-stn1`. |
+| `fn status() -> Value` | Gives GET /api/webrtc: each session, the host address of the sessions, and the TURN URL. |
+
+### Face
+
+| Export | File | What it is |
+|---|---|---|
+| `const slotOfPanel` | [web/backup-leg.ts](web/backup-leg.ts) | Gives the COMS slot of a panel id: M7886.3 → stn3, M494.3 (the M7880) → line3, other → ''. |
+| `const stereoAnswer` | [web/backup-leg.ts](web/backup-leg.ts) | Gives the answer SDP with stereo 128 kb/s Opus asked of the sender. |
+| `openBackupLeg(panel, base)` | [web/backup-leg.ts](web/backup-leg.ts) | Opens the backup leg of `panel` and keeps it open. |
+| `class WebRtcView` | [web/index.ts](web/index.ts) | The view of the WEB RTC bucket: it draws the modules, moves the meters and handles the clicks. |
+| `const fresh` | [web/webrtc.ts](web/webrtc.ts) | Gives an empty bucket. |
+| `const flowName` | [web/webrtc.ts](web/webrtc.ts) | Gives the name of a flow for a small screen: its label with no brand at the start and no format in brackets. |
+| `const isComsSlot` | [web/webrtc.ts](web/webrtc.ts) | A COMS endpoint name: line1 … 8, pnl1 … 8, stn1 … 8. |
+| `const webrtc` | [web/webrtc.ts](web/webrtc.ts) | The one WEB RTC state of the XTM. |
+
+`data-*` handles (the code looks for them): `data-rtc`, `data-rtc-bars`, `data-rtc-close`.
+
+`data-*` marks (the face writes them; the XTM's shell or CSS reads them): `data-meter-ch`, `data-title`.
+<!-- /made:hooks -->
+
+## Build with it
+
+<!-- made:build -->
+The crate `wbs-webrtc` is a member of the workspace of the [Ward-Beck Audio Tap](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap), where this repo is `modules/WebRTC.WBSps.ca`. It builds there, not alone. Another crate of the workspace uses it with:
+
+```toml
+[dependencies]
+wbs-webrtc = { path = "../../WebRTC.WBSps.ca/rust" }
+```
+
+The example [rust/examples/use_it.rs](rust/examples/use_it.rs):
+
+```rust
+//! Reads the state of WEB RTC and the flow name of a peer, as a program in the Tap does (the COMS backup leg).
+fn main() {
+    // The flow that the peer "stn1" (turret 1) writes after POST /api/webrtc/whip/stn1.
+    println!("stn1 writes {}", wbs_webrtc::flow_id("stn1"));
+
+    // The same reply as GET /api/webrtc: the sessions, the most there can be, the TURN URL.
+    let state = wbs_webrtc::status();
+    println!("{} of {} sessions", state["sessions"].as_array().map_or(0, Vec::len), wbs_webrtc::MAX_SESSIONS);
+
+    // The setting that the Tap offers for control: webrtc/turn.
+    println!("{} parameter", wbs_webrtc::params().len());
+}
+```
+
+Build and test:
+
+```sh
+git clone --recurse-submodules https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap && cd Ward-Beck-Audio-Tap
+cargo test -p wbs-webrtc
+cargo run -p wbs-webrtc --example use_it
+
+# the face, in the XTM
+git clone --recurse-submodules https://github.com/WardBeckSystems/XTM.WBSps.ca && cd XTM.WBSps.ca
+npm install && npx vite
+```
+<!-- /made:build -->
+
 ## Reuse it
+
+<!-- made:reuse -->
+- **As a Tap plugin**: `wbs-webrtc` plugs into the Audio Tap. Put it in the dependencies of `host/`; the host finds its `plug()`. Leave it out, and the Tap runs without it.
+- **As a face**: the XTM mounts this repo as `WebRTC.WBSps.ca/`. The face imports the parts that it shares (the module shell, the dot screens) from the `src/` of the XTM, so it runs inside the XTM or a page with that folder.
+- **Licence**: Apache 2.0 ([LICENSE](LICENSE), [NOTICE](NOTICE)). Keep the notices. Ward-Beck Systems is a trademark; the licence does not cover the name.
+<!-- /made:reuse -->
 
 - **The audio in any module**: pick the flow `wbs-webrtc-<peer>` in any flow list.
 - **Another page or program**: anything that speaks WHIP can send, and anything that speaks WHEP can listen (see API). No
   XTM is needed.
 - **The backup leg in your own page**: `openBackupLeg()` in `web/backup-leg.ts`.
 - **The Rust code**: crate `wbs-webrtc`. `rust/examples/use_it.rs` shows how to read its state and its flow names.
+
+## Test
+
+<!-- made:test -->
+The tests and the procedure by hand: [TEST.md](TEST.md). From the XTM's folder:
+
+```sh
+node tools/module-test.mjs WebRTC.WBSps.ca
+```
+<!-- /made:test -->
+
+## Decisions (XTM.WBSps.ca#91)
+
+Each one is the recommendation of the proposal (its section 5), taken 2026-12-13 (2026|59) so the work could finish.
+Say so in the issue to overturn any of them.
+
+| Question | Decision | Why |
+|---|---|---|
+| Alignment of the legs | Step on switch. The PCM keeps its latency; the backup is approx. 50 ms later. | The primary path must not get slower for a failure that is rare; an intercom takes a 20-60 ms step at a failover. |
+| Turret return | One stereo Opus track (headset L/R, speaker summed in), 128 kb/s, in-band FEC. | One track is one jitter buffer and one A/B state per turret. |
+| TURN | LAN only first. An optional TURN URL (`turn`, empty by default) is given to the pages. | The turrets are on the plant LAN today; off-site turrets later need only the setting, no code. |
+| Opus library | libopus (crate `opus-codec`, built from source, no system library). | Mature, its FEC and loss concealment are proven. Revisit a pure-Rust codec when the Windows/macOS builds must have no C toolchain. |
+| WebRTC library | `str0m` (sans-IO) with its pure-Rust crypto (no OpenSSL on Windows and macOS). | It runs in the Tap's own threads and clock, with no async runtime and no system crypto. |
+| Model numbers | **M775** = WEB RTC IN, **M775T** = WEB RTC OUT (its transmit variant). | The house numbering rule: a new function takes a free number in its family's range. M775 is free in the M77x intercom/data family (M772 Data Transmit Receive, M773 and M774 Intercom) of the catalogue (`tools/module_names.tsv`) and in every face. |
+| Who sends the backup leg | The panel page itself: a turret page (:789n) sends its microphone to `whip/stn<n>`, a line page (:788n) to `whip/line<n>` (`web/backup-leg.ts`). | The proposal's build step 5: "turret pages open their backup leg automatically". A hardware turret's own encoder can send the same WHIP later; the Tap does not care who sends. |
+
+The backup leg of a page: no browser processing (echo cancel, noise suppression, gain are off; the COMS chain does
+them on both legs alike); the TURN URL from `GET /api/webrtc`; a try again each 5 s when the Tap is gone. A page
+with no microphone access (an http:// origin other than localhost, or a refused permission) sends nothing and says so
+once in the console; its PCM leg is not touched.
 
 ## Install in the Tap and the XTM
 
@@ -118,10 +293,6 @@ This repository is a submodule of the Tap at `modules/WebRTC.WBSps.ca` and of th
 | `web/webrtc.css` | The face's layout |
 | `web/backup-leg.ts` | The backup leg of a turret / line page: its microphone to the Tap with WHIP (src/app.ts calls it on a panel page) |
 | `test/backup-leg-chrome.mjs` | The backup leg end to end: headless Chrome → a dry-run Tap |
-
-## Test
-
-[TEST.md](TEST.md).
 
 ## Licence
 
