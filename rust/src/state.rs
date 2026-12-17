@@ -154,7 +154,9 @@ pub(crate) fn status() -> Value {
     json!({ "host": wbs_net::wbs_host_ip(), "turn": g.turn, "max": crate::MAX_SESSIONS, "sessions": sessions })
 }
 
-/// Gives one device for each session. Why: lib.rs devices().
+/// Gives one device for each session: `webrtc-in-<id>` (a sender, M775) or `webrtc-out-<id>` (a player, M775T).
+///
+/// Why: lib.rs devices(). The id says the direction, so that the board of each module meters its own kind.
 pub(crate) fn devices() -> Vec<wbs_plugin::Device> {
     let g = lock(st());
     g.sessions
@@ -162,7 +164,7 @@ pub(crate) fn devices() -> Vec<wbs_plugin::Device> {
         .map(|s| {
             let whip = s.kind == Kind::Whip;
             wbs_plugin::Device {
-                id: format!("webrtc-{}", s.id),
+                id: format!("webrtc-{}-{}", if whip { "in" } else { "out" }, s.id),
                 label: format!("WEB RTC {} {}", if whip { "IN" } else { "OUT" }, s.name.to_uppercase()),
                 kind: if whip { "webrtc-receiver" } else { "webrtc-sender" }.into(),
                 on: s.connected,
@@ -190,6 +192,19 @@ mod tests {
         remove(a);
         remove(b);
         assert!(!close(a), "a removed session cannot be closed");
+    }
+
+    #[test]
+    fn the_device_id_says_in_or_out() {
+        let (a, _) = add(Kind::Whip, "test-device");
+        let (b, _) = add(Kind::Whep, "test-flow");
+        let d = devices();
+        let of = |id: String| d.iter().find(|x| x.id == id).unwrap_or_else(|| panic!("{id}"));
+        let (i, o) = (of(format!("webrtc-in-{a}")), of(format!("webrtc-out-{b}")));
+        assert_eq!((i.writes.len(), i.reads.len()), (1, 0), "a sender writes its flow");
+        assert_eq!((o.writes.len(), o.reads.clone()), (0, vec!["test-flow".to_string()]), "a player reads its flow");
+        remove(a);
+        remove(b);
     }
 
     #[test]

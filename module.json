@@ -8,7 +8,7 @@
       "archive": null,
       "from": null,
       "core": { "repo": "WardBeckSystems/WebRTC.WBSps.ca", "path": "rust/src", "crate": "wbs-webrtc" },
-      "engine": { "plugin": "webrtc", "device": "webrtc-*" },
+      "engine": { "plugin": "webrtc", "device": "webrtc-in-*" },
       "io": { "in": "none", "out": "audio" },
       "guide": [
         "SET up a turret page with its microphone.",
@@ -25,7 +25,7 @@
       "archive": null,
       "from": null,
       "core": { "repo": "WardBeckSystems/WebRTC.WBSps.ca", "path": "rust/src", "crate": "wbs-webrtc" },
-      "engine": { "plugin": "webrtc", "device": "webrtc-*" },
+      "engine": { "plugin": "webrtc", "device": "webrtc-out-*" },
       "io": { "in": "audio", "out": "none" },
       "guide": [
         "SET a web player to a Tap flow.",
