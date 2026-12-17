@@ -1,0 +1,38 @@
+{
+  "modules": [
+    {
+      "model": "M775",
+      "name": "Web RTC In",
+      "does": "A WEBRTC SENDER INTO THE TAP",
+      "view": "webrtc",
+      "archive": null,
+      "from": null,
+      "core": { "repo": "WardBeckSystems/WebRTC.WBSps.ca", "path": "rust/src", "crate": "wbs-webrtc" },
+      "engine": { "plugin": "webrtc", "device": "webrtc-*" },
+      "io": { "in": "none", "out": "audio" },
+      "guide": [
+        "SET up a turret page with its microphone.",
+        "WATCH its name come up at PEER.",
+        "PICK its flow in another module.",
+        "WATCH the bars move when you talk."
+      ]
+    },
+    {
+      "model": "M775T",
+      "name": "Web RTC Out",
+      "does": "A FLOW OF THE TAP TO A WEBRTC PLAYER",
+      "view": "webrtc",
+      "archive": null,
+      "from": null,
+      "core": { "repo": "WardBeckSystems/WebRTC.WBSps.ca", "path": "rust/src", "crate": "wbs-webrtc" },
+      "engine": { "plugin": "webrtc", "device": "webrtc-*" },
+      "io": { "in": "audio", "out": "none" },
+      "guide": [
+        "SET a web player to a Tap flow.",
+        "WATCH the flow come up at INPUT.",
+        "WATCH the lamp turn green: it sends.",
+        "WATCH the bars. The player hears this."
+      ]
+    }
+  ]
+}

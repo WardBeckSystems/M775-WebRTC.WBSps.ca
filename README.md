@@ -1,7 +1,12 @@
 # WEB RTC
 
-WebRTC (Opus) audio in and out of the MXL pool, for the Ward-Beck Audio Tap and the XTM
-([XTM.WBSps.ca#91](https://github.com/WardBeckSystems/XTM.WBSps.ca/issues/91)).
+Two modules that bring WebRTC (Opus) audio into the Ward-Beck Audio Tap and send it out, with no install at the far end
+but a web browser ([XTM.WBSps.ca#91](https://github.com/WardBeckSystems/XTM.WBSps.ca/issues/91)).
+
+- **M775 Web RTC In**: one module for each sender (WHIP). Its audio becomes a flow that any module can take.
+- **M775T Web RTC Out**: one module for each player (WHEP). It sends one flow of the Tap.
+
+Their first job is the backup of the intercom.
 
 Raw PCM stays the primary path of the intercom and the turrets. A WebRTC leg runs in the background as a hot
 standby: a peer sends its audio with WHIP, and the Tap writes it to the MXL flow `wbs-webrtc-<peer>`. The COMS A/B
@@ -31,22 +36,28 @@ them on both legs alike); the TURN URL from `GET /api/webrtc`; a try again each 
 with no microphone access (an http:// origin other than localhost, or a refused permission) sends nothing and says so
 once in the console; its PCM leg is not touched.
 
-## The face
+## Controls
 
-**WEB RTC IN**, model M775 (one module for each WHIP peer):
+A module comes by itself when a sender or a player connects, and goes when it leaves. With none, one M775 says NO PEER.
+
+**M775, WEB RTC IN**
 
 | Control | What it does |
 |---|---|
-| PEER (yellow) | The peer's name: `stn1` = turret 1, `pnl1` = panel 1, `line1` = line 1, or another name. The pointer shows RTT, loss, frames, concealed samples and the buffer. |
-| The lamp | A COMS endpoint: green = the COMS hears leg A (the PCM), amber = it hears this WebRTC backup, red = both legs are stale. Another peer: green while audio comes, red when not. |
-| The bars | The micro POD-22 bars of the peer's two channels. |
-| OUT | The MXL flow `wbs-webrtc-<peer>`, for the router and the COMS. "<n> SLIP" in red when the buffer slipped. |
+| PEER (yellow) | The sender's name: `stn1` = turret 1, `pnl1` = panel 1, `line1` = line 1, or another name. Rest the pointer on it for the round trip time, the loss, the frames and the buffer. |
+| The lamp | An intercom sender: green = the intercom hears its PCM (leg A), amber = it hears this backup (leg B), red = both are stale. Another sender: green while audio comes, red when not. |
+| The bars | The level of its two channels. |
+| OUT | Its MXL flow `wbs-webrtc-<peer>`, for any module. "SLIP" in red counts the times that the buffer ran empty or too full. |
 | CLOSE | Ends the session. |
 
-**WEB RTC OUT**, model M775T (one module for each WHEP player): INPUT (the flow that it sends), the lamp (green while it
-sends), the bars, CLOSE.
+**M775T, WEB RTC OUT**
 
-With no session, one idle module shows NO PEER.
+| Control | What it does |
+|---|---|
+| INPUT | The flow that it sends. |
+| The lamp | Green while it sends, red when not. |
+| The bars | The level of the flow. |
+| CLOSE | Ends the session. |
 
 ## API
 
@@ -72,6 +83,14 @@ const r = await fetch(`${tap}/api/webrtc/whip/stn1`, { method: 'POST', headers: 
 await pc.setRemoteDescription({ type: 'answer', sdp: await r.text() });
 ```
 
+## Reuse it
+
+- **The audio in any module**: pick the flow `wbs-webrtc-<peer>` in any flow list.
+- **Another page or program**: anything that speaks WHIP can send, and anything that speaks WHEP can listen (see API). No
+  XTM is needed.
+- **The backup leg in your own page**: `openBackupLeg()` in `web/backup-leg.ts`.
+- **The Rust code**: crate `wbs-webrtc`. `rust/examples/use_it.rs` shows how to read its state and its flow names.
+
 ## Install in the Tap and the XTM
 
 This repository is a submodule of the Tap at `modules/WebRTC.WBSps.ca` and of the XTM at `WebRTC.WBSps.ca`.
@@ -92,11 +111,17 @@ This repository is a submodule of the Tap at `modules/WebRTC.WBSps.ca` and of th
 | `rust/src/fifo.rs` | The jitter buffer between the network and the ring |
 | `rust/src/state.rs` | The session list and the TURN URL (GET /api/webrtc) |
 | `rust/src/plugin.rs` | The host contract: the routes, the devices, the parameter `webrtc/turn` |
+| `rust/examples/use_it.rs` | How to read the state and the flow names from your own code |
+| `module.json` | The card of each module: its board in the XTM, its README and the checks read it |
 | `web/index.ts` | The face: one module for each session |
 | `web/webrtc.ts` | The state: the polls of /api/webrtc and /api/coms (`ab`), CLOSE |
 | `web/webrtc.css` | The face's layout |
 | `web/backup-leg.ts` | The backup leg of a turret / line page: its microphone to the Tap with WHIP (src/app.ts calls it on a panel page) |
 | `test/backup-leg-chrome.mjs` | The backup leg end to end: headless Chrome → a dry-run Tap |
+
+## Test
+
+[TEST.md](TEST.md).
 
 ## Licence
 
