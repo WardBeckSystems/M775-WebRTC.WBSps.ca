@@ -7,7 +7,7 @@
       "view": "webrtc",
       "archive": null,
       "from": null,
-      "core": { "repo": "WardBeckSystems/WebRTC.WBSps.ca", "path": "rust/src", "crate": "wbs-webrtc" },
+      "core": { "repo": "WardBeckSystems/M775-WebRTC.WBSps.ca", "path": "rust/src", "crate": "wbs-webrtc" },
       "engine": { "plugin": "webrtc", "device": "webrtc-in-*" },
       "io": { "in": "none", "out": "audio" },
       "guide": [
@@ -24,7 +24,7 @@
       "view": "webrtc",
       "archive": null,
       "from": null,
-      "core": { "repo": "WardBeckSystems/WebRTC.WBSps.ca", "path": "rust/src", "crate": "wbs-webrtc" },
+      "core": { "repo": "WardBeckSystems/M775-WebRTC.WBSps.ca", "path": "rust/src", "crate": "wbs-webrtc" },
       "engine": { "plugin": "webrtc", "device": "webrtc-out-*" },
       "io": { "in": "audio", "out": "none" },
       "guide": [

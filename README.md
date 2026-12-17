@@ -3,8 +3,8 @@
 <!-- made:top -->
 | Module | What it does | Live module | Archive document | Core code |
 |---|---|---|---|---|
-| **M775 Web RTC In** | A WEBRTC SENDER INTO THE TAP | [#webrtc](https://xtm.wbsps.ca/#webrtc) | new module | [wbs-webrtc](https://github.com/WardBeckSystems/WebRTC.WBSps.ca/tree/main/rust/src) |
-| **M775T Web RTC Out** | A FLOW OF THE TAP TO A WEBRTC PLAYER | [#webrtc](https://xtm.wbsps.ca/#webrtc) | new module | [wbs-webrtc](https://github.com/WardBeckSystems/WebRTC.WBSps.ca/tree/main/rust/src) |
+| **M775 Web RTC In** | A WEBRTC SENDER INTO THE TAP | [#webrtc](https://xtm.wbsps.ca/#webrtc) | new module | [wbs-webrtc](https://github.com/WardBeckSystems/M775-WebRTC.WBSps.ca/tree/main/rust/src) |
+| **M775T Web RTC Out** | A FLOW OF THE TAP TO A WEBRTC PLAYER | [#webrtc](https://xtm.wbsps.ca/#webrtc) | new module | [wbs-webrtc](https://github.com/WardBeckSystems/M775-WebRTC.WBSps.ca/tree/main/rust/src) |
 <!-- /made:top -->
 
 Two modules that bring WebRTC (Opus) audio into the Ward-Beck Audio Tap and send it out, with no install at the far end
@@ -153,7 +153,7 @@ All of them, with their values now: `GET /api/params`.
 <!-- made:hooks -->
 ### DSP and engine
 
-Crate [`wbs-webrtc`](https://github.com/WardBeckSystems/WebRTC.WBSps.ca/tree/main/rust/src)
+Crate [`wbs-webrtc`](https://github.com/WardBeckSystems/M775-WebRTC.WBSps.ca/tree/main/rust/src)
 
 | Public item | What it does |
 |---|---|
