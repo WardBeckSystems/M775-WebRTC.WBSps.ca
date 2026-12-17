@@ -21,16 +21,22 @@
  */
 
 import { registerApiHover, type ApiTarget } from '../../src/app/api-hover';
-import { dotName } from '../../src/views/xtm/lib/dot-name';
+import { dotName, twoLines } from '../../src/views/xtm/lib/dot-name';
 import { Pod22Rack8 } from '../../src/meters/pod22';
-import { webrtc, isComsSlot, type RtcSession, type Leg } from './webrtc';
+import { webrtc, flowName, isComsSlot, type RtcSession, type Leg } from './webrtc';
 import './webrtc.css';
 
 /** Escapes text for HTML. Why: peer names come from the network and go into innerHTML. */
 const esc = (v: unknown): string =>
   String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 /** The width of each dot-matrix screen, in characters. Why: all screens on the module have the same width. */
-const COLS = 8;
+const COLS = 7;
+/** Gives a name on two rows of a screen, in whole words. Why: a flow's name is longer than one row. */
+const two = (text: string, colour: 'green' | 'red'): string =>
+  `<span class="rtc-two">${twoLines(text, COLS).map((t) => dotName(t || ' ', COLS, '', colour)).join('')}</span>`;
+/** The CLOSE key. With no session it is there, but it does nothing. Why: the face is the same with a peer and without. */
+const closeKey = (on: boolean): string =>
+  `<div class="wbs-mod-grp rtc-grow"><button type="button" class="wbs-key"${on ? ' data-rtc-close title="End this session"' : ' disabled title="No session to end"'}>CLOSE</button></div>`;
 /** The two bar slots of a session's meter. Why: the Opus track is stereo; Pod22Rack8 fills `[data-meter-ch]`. */
 const bars = (id: number): string =>
   `<div class="rc-tx-bars rtc-bars" data-rtc-bars="${id}"><span class="rc-tx-pair"><div class="rc-tx-bar" data-meter-ch="0"></div><div class="rc-tx-bar" data-meter-ch="1"></div></span></div>`;
@@ -71,8 +77,8 @@ function inHtml(s: RtcSession): string {
     <div class="wbs-mod-grp" data-title="PEER" title="${esc(`${s.name}: ${netTip(s)}`)}">${dotName(s.name.toUpperCase(), COLS, '', 'yellow')}</div>
     <div class="wbs-mod-grp"><i class="rtc-lamp ${lamp}" title="${esc(tip)}"></i></div>
     <div class="wbs-mod-grp rtc-meter">${bars(s.id)}</div>
-    <div class="wbs-mod-grp" data-title="OUT" title="${esc(`${s.flow}: the MXL flow it writes, for the router and the COMS`)}">${dotName(s.flow.replace(/^wbs-webrtc-/, 'RTC ').toUpperCase(), COLS, '', s.live ? 'green' : 'red')}${slip}</div>
-    <div class="wbs-mod-grp"><button type="button" class="wbs-key" data-rtc-close title="End this session">CLOSE</button></div>
+    <div class="wbs-mod-grp" data-title="OUT" title="${esc(`${s.flow}: the MXL flow it writes, for the router and the COMS`)}">${two(s.flow.replace(/^wbs-webrtc-/, 'RTC ').toUpperCase(), s.live ? 'green' : 'red')}${slip}</div>
+    ${closeKey(true)}
     <div class="wbs-mod-does">WEB RTC IN</div>
   </section>`;
 }
@@ -81,10 +87,10 @@ function inHtml(s: RtcSession): string {
 function outHtml(s: RtcSession): string {
   return `<section class="wbs-mod ir-mod rtc-mod rtc-out" data-rtc="${s.id}" aria-label="WebRTC player of ${esc(s.flow)}">
     ${TOP(TX_MODEL)}
-    <div class="wbs-mod-grp" data-title="INPUT" title="${esc(`${s.flow}: the flow it sends; ${s.error || netTip(s)}`)}">${dotName(s.flow.replace(/^wbs-/, '').toUpperCase(), COLS, '', s.live ? 'green' : 'red')}</div>
+    <div class="wbs-mod-grp" data-title="INPUT" title="${esc(`${webrtc.names[s.flow] ?? s.flow} (${s.flow}): the flow it sends; ${s.error || netTip(s)}`)}">${two(flowName(s.flow, webrtc.names[s.flow]).toUpperCase(), s.live ? 'green' : 'red')}</div>
     <div class="wbs-mod-grp"><i class="rtc-lamp ${s.live ? 'lit' : 'bad'}" title="${esc(s.live ? 'sending' : s.error || 'not sending')}"></i></div>
     <div class="wbs-mod-grp rtc-meter">${bars(s.id)}</div>
-    <div class="wbs-mod-grp"><button type="button" class="wbs-key" data-rtc-close title="End this session">CLOSE</button></div>
+    ${closeKey(true)}
     <div class="wbs-mod-does">WEB RTC OUT</div>
   </section>`;
 }
@@ -97,6 +103,8 @@ function idleHtml(): string {
     <div class="wbs-mod-grp" data-title="PEER" title="${esc(tip)}">${dotName(webrtc.online ? 'NO PEER' : 'NO TAP', COLS, '', 'red')}</div>
     <div class="wbs-mod-grp"><i class="rtc-lamp"></i></div>
     <div class="wbs-mod-grp rtc-meter">${bars(0)}</div>
+    <div class="wbs-mod-grp" data-title="OUT">${two('', 'red')}</div>
+    ${closeKey(false)}
     <div class="wbs-mod-does">WEB RTC IN</div>
   </section>`;
 }

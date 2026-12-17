@@ -54,7 +54,7 @@ A module comes by itself when a sender or a player connects, and goes when it le
 
 | Control | What it does |
 |---|---|
-| INPUT | The flow that it sends. |
+| INPUT | The name of the flow that it sends. |
 | The lamp | Green while it sends, red when not. |
 | The bars | The level of the flow. |
 | CLOSE | Ends the session. |
