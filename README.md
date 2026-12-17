@@ -95,7 +95,7 @@ M775: in: nothing; out: audio.
 
 M775T: in: audio; out: nothing.
 
-Control by a protocol: each line of [Parameters](#parameters) has the same path in NMOS IS-12, NMOS IS-07 (a tally), Ember+ and SMPTE ST 2138. By RPC, `webrtc/turn` is `GetWebrtcTurn` and `SetWebrtcTurn`.
+Control by a protocol: each line of [Parameters](#parameters) has the same path in NMOS IS-12, NMOS IS-07 (a tally), Ember+ and SMPTE ST 2138. By RPC, `webrtc/turn` is `GetWebrtcTurn` and `SetWebrtcTurn`; by OSC, the address `/webrtc/turn`.
 <!-- /made:io -->
 
 ## API
