@@ -50,10 +50,12 @@ Open the XTM at [#webrtc](https://xtm.wbsps.ca/#webrtc). The [Ward-Beck Audio Ta
 
 **M775 Web RTC In**
 
-1. SET up a turret page with its microphone.
-2. WATCH its name come up at PEER.
-3. PICK its flow in another module.
-4. WATCH the bars move when you talk.
+1. PUSH the bottom screw of an M7886.
+2. PUSH POP OUT there. Its own window opens.
+3. PUSH Allow when it asks for the microphone.
+4. WATCH its name come up at PEER.
+5. PICK the flow at OUT in another module.
+6. WATCH the bars move when you talk.
 
 **M775T Web RTC Out**
 

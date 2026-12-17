@@ -11,9 +11,11 @@
       "engine": { "plugin": "webrtc", "device": "webrtc-in-*" },
       "io": { "in": "none", "out": "audio" },
       "guide": [
-        "SET up a turret page with its microphone.",
+        "PUSH the bottom screw of an M7886.",
+        "PUSH POP OUT there. Its own window opens.",
+        "PUSH Allow when it asks for the microphone.",
         "WATCH its name come up at PEER.",
-        "PICK its flow in another module.",
+        "PICK the flow at OUT in another module.",
         "WATCH the bars move when you talk."
       ]
     },
