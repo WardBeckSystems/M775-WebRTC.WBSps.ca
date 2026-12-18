@@ -15,11 +15,11 @@
  * Passes when the Tap lists a WHIP session `stn1` writing `wbs-webrtc-stn1` with at least 50 Opus frames, live.
  */
 import { spawn, execFileSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, readFileSync, rmSync, existsSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join, resolve, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const bin = resolve(arg('--tap-bin', '../Ward-Beck-Audio-Tap/target/release/ward-beck-audio-tap'));
@@ -52,9 +52,13 @@ const pagePort = await free(), tapPort = await free();
 const html = `<!doctype html><script>${readFileSync(join(tmp, 'leg.js'), 'utf8')}</script><script>leg.openBackupLeg('M7886.1', 'http://127.0.0.1:${tapPort}');</script>`;
 createServer((_q, r) => { r.writeHead(200, { 'Content-Type': 'text/html' }); r.end(html); }).listen(pagePort, '127.0.0.1');
 
-// 4. The dry-run Tap, alone.
+// 4. The dry-run Tap, alone, every control port on a free port of its own (Ember+, NMOS, ST 2138, RPC, OSC, SNMP…), so
+// that a live Tap keeps its own (Tap #69): the list is the Tap repo's host/tests/test-tap-ports.mjs.
+const helper = [join(dirname(bin), '../../host/tests/test-tap-ports.mjs'), join(here, '../../../host/tests/test-tap-ports.mjs')].find(existsSync);
+if (!helper) { console.log('no Ward-Beck-Audio-Tap host/tests/test-tap-ports.mjs beside the Tap binary (--tap-bin <Tap repo>/target/release/ward-beck-audio-tap)'); process.exit(2); }
+const { tapPortEnv } = await import(pathToFileURL(helper).href);
 const tap = spawn('nice', ['-n', '19', bin, '--no-browser'], {
-  env: { ...process.env, WBS_DRY_RUN: '1', WBS_PORT: String(tapPort), WBS_PANEL_PORTS: '0', WBS_NO_BROWSER: '1', WBS_IDLE_SECS: '0',
+  env: { ...process.env, ...(await tapPortEnv()), WBS_DRY_RUN: '1', WBS_PORT: String(tapPort), WBS_PANEL_PORTS: '0', WBS_NO_BROWSER: '1', WBS_IDLE_SECS: '0',
     WBS_SHM_BASE: join(tmp, 'mxl'), WBS_LOG_FILE: join(tmp, 'tap.log'), WBS_ALLOW_ORIGINS: `http://127.0.0.1:${pagePort}`, WBS_PROCESSES: 'one', WBS_MXL_IP: '127.0.0.1' },
   stdio: 'ignore',
 });
