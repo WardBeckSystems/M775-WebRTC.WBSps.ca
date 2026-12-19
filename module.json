@@ -30,7 +30,7 @@
       "engine": { "plugin": "webrtc", "device": "webrtc-out-*" },
       "io": { "in": "audio", "out": "none" },
       "guide": [
-        "TYPE <Tap>/api/webrtc/whep/<flow> in a web player.",
+        "TYPE localhost:8467/api/webrtc/whep/<flow> in a web player.",
         "WATCH the flow come up at INPUT.",
         "WATCH the lamp turn green: it sends.",
         "WATCH the bars. The player hears this."
