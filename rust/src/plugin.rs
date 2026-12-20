@@ -1,6 +1,6 @@
 // Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca).
 //! The plugin that connects WEB RTC to the Tap host: the routes /api/webrtc, /api/webrtc/whip/<peer>,
-//! /api/webrtc/whep/<flow>, the devices and the parameters.
+//! /api/webrtc/whep/<flow>, the devices, the signal path of the WHIP flows and the parameters.
 //!
 //! Why a separate file: the host contract (wbs_plugin::Plugin) is one job, apart from the sessions. Used by lib.rs
 //! (plug() is re-exported) and by the Tap host, which calls plug().
@@ -33,12 +33,49 @@ impl Plugin for WebRtcPlugin {
     }
 }
 
-/// Registers the WEB RTC plugin and declares its parameters.
+/// Registers the WEB RTC plugin and its signal path, and declares its parameters.
 ///
 /// Why: the Tap host calls it once at the start. Without it, /api/webrtc and the parameters do not exist.
 pub fn plug() {
     wbs_plugin::register(&WebRtcPlugin);
+    wbs_plugin::path::provide(hop);
     wbs_plugin::params::declare(params());
+}
+
+/// Gives the signal path of a WHIP flow `wbs-webrtc-<peer>` (wbs_plugin::path) from the sessions now.
+///
+/// Why: user, 2026-12-19: "contract that all modules and DSP use the SDP addition mechanism to show flow and
+/// construction of flow". `hop_in` does the work on a status value; the tests give their own.
+fn hop(flow: &str) -> Option<wbs_plugin::path::Hop> {
+    // Why the test first: the signal map (XTM #25) asks each lookup for every flow of the Tap.
+    let peer = flow.strip_prefix(crate::FLOW_PREFIX)?;
+    if !crate::valid_peer(peer) {
+        return None;
+    }
+    hop_in(&crate::status(), flow)
+}
+
+/// Gives the signal path of a WHIP flow from the status `st` (GET /api/webrtc): the browser's session, then the
+/// Opus decode, the jitter buffer and the clocked write. Idle when no WHIP session of the peer has audio now.
+///
+/// Why: `hop` gives it the status now. The words hold no RTT or loss: the transmitters announce a new SDP on each
+/// change of the path, and these change all the time.
+fn hop_in(st: &serde_json::Value, flow: &str) -> Option<wbs_plugin::path::Hop> {
+    use wbs_plugin::path::Hop;
+    let peer = flow.strip_prefix(crate::FLOW_PREFIX)?;
+    let up = peer.to_uppercase();
+    // The newest WHIP session of the peer: a reconnect makes a new one while the old one ends.
+    let s = st["sessions"].as_array().and_then(|a| a.iter().filter(|s| s["kind"] == "whip" && s["flow"] == flow).max_by_key(|s| s["id"].as_u64().unwrap_or(0)));
+    let Some(s) = s else {
+        return Some(Hop::new().step(format!("WEB RTC IN {up}: no WHIP session now")).idle());
+    };
+    let id = s["id"].as_u64().unwrap_or(0);
+    let h = Hop::new()
+        .origin(format!("WebRTC WHIP session {id} from peer {peer} (Opus 48 kHz stereo, SRTP over UDP)"))
+        .step(format!("WEB RTC IN {up}: Opus decode (libopus, lost frames concealed by FEC and PLC)"))
+        .step(format!("WEB RTC IN {up}: jitter buffer"))
+        .step(format!("WEB RTC IN {up}: clocked write, 48 kHz stereo, 5 ms steps (stops after 60 ms without packets)"));
+    Some(if s["connected"].as_bool().unwrap_or(false) && s["live"].as_bool().unwrap_or(false) { h } else { h.idle() })
 }
 
 /// Gives the WEB RTC parameters for the registry: webrtc/….
@@ -51,7 +88,38 @@ pub fn params() -> Vec<wbs_plugin::params::Param> {
 
 #[cfg(test)]
 mod tests {
+    use serde_json::json;
+    use wbs_plugin::path::Input;
     use wbs_plugin::Plugin;
+
+    #[test]
+    fn hop_of_a_live_whip_session() {
+        let st = json!({"sessions": [
+            {"id": 4, "kind": "whip", "name": "stn1", "flow": "wbs-webrtc-stn1", "connected": true, "live": false},
+            {"id": 7, "kind": "whip", "name": "stn1", "flow": "wbs-webrtc-stn1", "connected": true, "live": true},
+            {"id": 8, "kind": "whep", "name": "wbs-webrtc-stn1", "flow": "wbs-webrtc-stn1", "connected": true, "live": true},
+        ]});
+        let h = super::hop_in(&st, "wbs-webrtc-stn1").unwrap();
+        assert!(!h.idle, "the newest session (7) is live");
+        assert_eq!(h.inputs, vec![Input::Origin("WebRTC WHIP session 7 from peer stn1 (Opus 48 kHz stereo, SRTP over UDP)".into())]);
+        assert_eq!(h.steps[0], "WEB RTC IN STN1: Opus decode (libopus, lost frames concealed by FEC and PLC)");
+        assert_eq!(h.steps.len(), 3);
+        assert_eq!(h.steps[2], "WEB RTC IN STN1: clocked write, 48 kHz stereo, 5 ms steps (stops after 60 ms without packets)");
+    }
+
+    #[test]
+    fn hop_idle_without_a_session_and_none_for_other_flows() {
+        let st = json!({"sessions": [{"id": 2, "kind": "whip", "name": "stn2", "flow": "wbs-webrtc-stn2", "connected": false, "live": false}]});
+        let quiet = super::hop_in(&st, "wbs-webrtc-stn2").unwrap();
+        assert!(quiet.idle && quiet.inputs.len() == 1, "a session that is not connected: the path stays, idle");
+        let none = super::hop_in(&json!({"sessions": []}), "wbs-webrtc-stn9").unwrap();
+        assert!(none.idle && none.inputs.is_empty());
+        assert_eq!(none.steps, vec!["WEB RTC IN STN9: no WHIP session now"]);
+        for other in ["wbs-faders-master", "wbs-webrtc-", "wbs-webrtc-BAD NAME", "wbs-codec-rx-1"] {
+            assert!(super::hop(other).is_none(), "{other}");
+        }
+        assert!(super::hop("wbs-webrtc-stn9").is_some_and(|h| h.idle));
+    }
 
     #[test]
     fn routes() {
