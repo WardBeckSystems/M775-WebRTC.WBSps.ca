@@ -1,5 +1,5 @@
 // Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca).
-//! WHEP out: an MXL flow, encoded to Opus (48 kHz stereo, 20 ms frames, 128 kb/s, in-band FEC) and sent to the peer.
+//! WHEP (WebRTC-HTTP Egress Protocol) out: an MXL (Media eXchange Layer) flow, encoded to Opus (48 kHz stereo, 20 milliseconds frames, 128 kb/s, in-band FEC (Forward Error Correction)) and sent to the peer.
 //!
 //! Why a separate file: the send side of a session is one job, apart from the connection (session.rs) and the
 //! receive side (ingest.rs). lib.rs makes an `Egress` for each WHEP session.
@@ -13,7 +13,7 @@ use str0m::media::{Direction, Frequency, MediaTime, Mid};
 use str0m::Rtc;
 use wbs_rackio::{peaks, Reader, MAX_BLOCK};
 
-/// One Opus frame: 20 ms at 48 kHz. Why: the frame size that all browsers take.
+/// One Opus frame: 20 milliseconds at 48 kHz. Why: the frame size that all browsers take.
 const FRAME: usize = 960;
 /// The bit rate. Why: the turret return decision (XTM.WBSps.ca#91): one stereo track at 128 kb/s.
 const BITRATE: i32 = 128_000;
@@ -24,53 +24,53 @@ const BITRATE: i32 = 128_000;
 pub(crate) fn stereo(block: &[Vec<f32>]) -> [Vec<f32>; 2] {
     match block {
         [] => [Vec::new(), Vec::new()],
-        [m] => [m.clone(), m.clone()],
-        [l, r, ..] => [l.clone(), r.clone()],
+        [mono] => [mono.clone(), mono.clone()],
+        [left, right, ..] => [left.clone(), right.clone()],
     }
 }
 
-/// The WHEP media of one session: the flow's reader, the Opus encoder and the RTP time.
+/// The WHEP media of one session: the flow's reader, the Opus encoder and the RTP (Real-time Transport Protocol) time.
 ///
-/// Why: session.rs gives it a tick each 5 ms; each tick sends the whole frames that the flow has.
+/// Why: session.rs gives it a tick each 5 milliseconds; each tick sends the whole frames that the flow has.
 pub(crate) struct Egress {
     id: u64,
-    src: String,
+    source_flow: String,
     reader: Option<Reader>,
     cursor: usize,
     tries: Instant,
-    enc: Option<Encoder>,
+    encoder: Option<Encoder>,
     mid: Option<Mid>,
     /// Interleaved stereo samples not yet sent (less than one frame after each tick).
-    acc: Vec<f32>,
+    pending_samples: Vec<f32>,
     rtp: u64,
-    pkt: Vec<u8>,
+    packet_buffer: Vec<u8>,
     peak: Vec<f32>,
 }
 
 impl Egress {
-    /// Makes the media of WHEP session `id`, which sends flow `src`. Why: lib.rs calls it for each WHEP offer.
-    pub(crate) fn new(id: u64, src: &str) -> Self {
-        let enc = Encoder::new(SampleRate::Hz48000, Channels::Stereo, Application::Audio)
-            .and_then(|mut e| {
-                e.set_bitrate(Bitrate::Custom(BITRATE))?;
-                e.set_inband_fec(true)?;
-                e.set_packet_loss_perc(10)?;
-                Ok(e)
+    /// Makes the media of WHEP session `id`, which sends flow `source_flow`. Why: lib.rs calls it for each WHEP offer.
+    pub(crate) fn new(id: u64, source_flow: &str) -> Self {
+        let encoder = Encoder::new(SampleRate::Hz48000, Channels::Stereo, Application::Audio)
+            .and_then(|mut new_encoder| {
+                new_encoder.set_bitrate(Bitrate::Custom(BITRATE))?;
+                new_encoder.set_inband_fec(true)?;
+                new_encoder.set_packet_loss_perc(10)?;
+                Ok(new_encoder)
             })
-            .map_err(|err| state::with(id, |s| s.error = format!("the Opus encoder: {err}")))
+            .map_err(|encoder_error| state::with(id, |session| session.error = format!("the Opus encoder: {encoder_error}")))
             .ok();
-        wbs_log::info("webrtc", &format!("WHEP session {id}: {src} out"));
+        wbs_log::info("webrtc", &format!("WHEP session {id}: {source_flow} out"));
         Egress {
             id,
-            src: src.to_string(),
+            source_flow: source_flow.to_string(),
             reader: None,
             cursor: 0,
             tries: Instant::now() - Duration::from_secs(10),
-            enc,
+            encoder,
             mid: None,
-            acc: Vec::new(),
+            pending_samples: Vec::new(),
             rtp: 0,
-            pkt: vec![0u8; 1500],
+            packet_buffer: vec![0u8; 1500],
             peak: Vec::new(),
         }
     }
@@ -81,46 +81,46 @@ impl Egress {
             return;
         }
         self.tries = Instant::now();
-        match Reader::open(&self.src) {
-            Some(r) if r.rate() == 48_000 => {
-                self.cursor = r.head().unwrap_or(0);
-                state::with(self.id, |s| s.error.clear());
-                self.reader = Some(r);
+        match Reader::open(&self.source_flow) {
+            Some(reader) if reader.rate() == 48_000 => {
+                self.cursor = reader.head().unwrap_or(0);
+                state::with(self.id, |session| session.error.clear());
+                self.reader = Some(reader);
             }
-            Some(r) => state::with(self.id, |s| s.error = format!("{}: {} Hz (48 kHz only)", self.src, r.rate())),
-            None => state::with(self.id, |s| s.error = format!("{} not found", self.src)),
+            Some(reader) => state::with(self.id, |session| session.error = format!("{}: {} Hz (48 kHz only)", self.source_flow, reader.rate())),
+            None => state::with(self.id, |session| session.error = format!("{} not found", self.source_flow)),
         }
     }
 
-    /// Reads the flow's new samples into `acc`. Why: the frames are cut from `acc` in 20 ms steps.
+    /// Reads the flow's new samples into `pending_samples`. Why: the frames are cut from `pending_samples` in 20 milliseconds steps.
     fn read(&mut self) {
-        let Some(r) = &self.reader else { return };
-        let Some(head) = r.head() else {
+        let Some(reader) = &self.reader else { return };
+        let Some(head) = reader.head() else {
             self.reader = None;
             return;
         };
-        let len = r.len().max(1);
-        let mut a = (head + len - self.cursor) % len;
+        let ring_length = reader.len().max(1);
+        let mut sample_count = (head + ring_length - self.cursor) % ring_length;
         // Behind by more than one block: skip to the newest block, not a burst.
-        if a > MAX_BLOCK {
-            self.cursor = (head + len - MAX_BLOCK) % len;
-            a = MAX_BLOCK;
+        if sample_count > MAX_BLOCK {
+            self.cursor = (head + ring_length - MAX_BLOCK) % ring_length;
+            sample_count = MAX_BLOCK;
         }
-        if a == 0 {
+        if sample_count == 0 {
             return;
         }
-        let [l, rr] = stereo(&r.read(self.cursor, a));
-        self.cursor = (self.cursor + a) % len;
-        peaks(&[l.clone(), rr.clone()], &mut self.peak);
-        for (x, y) in l.iter().zip(&rr) {
-            self.acc.extend([*x, *y]);
+        let [left, right] = stereo(&reader.read(self.cursor, sample_count));
+        self.cursor = (self.cursor + sample_count) % ring_length;
+        peaks(&[left.clone(), right.clone()], &mut self.peak);
+        for (left_sample, right_sample) in left.iter().zip(&right) {
+            self.pending_samples.extend([*left_sample, *right_sample]);
         }
     }
 }
 
 impl Media for Egress {
-    fn added(&mut self, mid: Mid, dir: Direction) {
-        if matches!(dir, Direction::SendOnly | Direction::SendRecv) {
+    fn added(&mut self, mid: Mid, direction: Direction) {
+        if matches!(direction, Direction::SendOnly | Direction::SendRecv) {
             self.mid = Some(mid);
         }
     }
@@ -129,21 +129,21 @@ impl Media for Egress {
         self.open();
         self.read();
         // Not connected, or nothing to send to: the samples are dropped, so that the first frame is fresh.
-        let (Some(mid), Some(enc)) = (self.mid, self.enc.as_mut()) else {
-            self.acc.clear();
+        let (Some(mid), Some(encoder)) = (self.mid, self.encoder.as_mut()) else {
+            self.pending_samples.clear();
             return;
         };
         if !rtc.is_connected() || wbs_common::profile::refuse_transmit().is_some() {
-            self.acc.clear();
+            self.pending_samples.clear();
             return;
         }
         let mut sent = 0u64;
-        while self.acc.len() >= FRAME * 2 {
-            let Ok(n) = enc.encode_float(&self.acc[..FRAME * 2], &mut self.pkt) else { break };
-            self.acc.drain(..FRAME * 2);
-            let Some(w) = rtc.writer(mid) else { break };
-            let Some(pt) = w.payload_params().find(|p| p.spec().codec == Codec::Opus).map(|p| p.pt()) else { break };
-            if w.write(pt, now, MediaTime::new(self.rtp, Frequency::FORTY_EIGHT_KHZ), self.pkt[..n].to_vec()).is_err() {
+        while self.pending_samples.len() >= FRAME * 2 {
+            let Ok(packet_length) = encoder.encode_float(&self.pending_samples[..FRAME * 2], &mut self.packet_buffer) else { break };
+            self.pending_samples.drain(..FRAME * 2);
+            let Some(writer) = rtc.writer(mid) else { break };
+            let Some(payload_type) = writer.payload_params().find(|payload| payload.spec().codec == Codec::Opus).map(|payload| payload.pt()) else { break };
+            if writer.write(payload_type, now, MediaTime::new(self.rtp, Frequency::FORTY_EIGHT_KHZ), self.packet_buffer[..packet_length].to_vec()).is_err() {
                 break;
             }
             self.rtp += FRAME as u64;
@@ -151,11 +151,11 @@ impl Media for Egress {
         }
         if sent > 0 {
             let peak = self.peak.clone();
-            state::with(self.id, |s| {
-                s.packets += sent;
-                s.last_packet = Some(now);
-                s.peak = peak;
-                s.buffer_ms = 0;
+            state::with(self.id, |session| {
+                session.packets += sent;
+                session.last_packet = Some(now);
+                session.peak = peak;
+                session.buffer_milliseconds = 0;
             });
         }
     }

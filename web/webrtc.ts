@@ -1,10 +1,10 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
 /**
- * The state of the WEB RTC rack in the XTM: a copy of GET /api/webrtc, the COMS A/B legs, and the POSTs that change
+ * The state of the `WEB RTC` rack in the XTM (Ward-Beck XTM console): a copy of GET /api/webrtc, the COMS A/B legs, and the POSTs that change
  * them.
  *
  * Why a separate file: the face (index.ts) draws the rack, and this file talks to the Tap. The Tap runs the WebRTC
- * sessions (this repo's rust/): WHIP peers into `wbs-webrtc-<peer>` flows, WHEP players out of any flow.
+ * sessions (this repository's rust/): WHIP peers into `wbs-webrtc-<peer>` flows, WHEP (WebRTC-HTTP Egress Protocol) players out of any flow.
  */
 
 import { ShownTimer } from '../../src/modules/visible-loop';
@@ -23,14 +23,14 @@ export interface RtcSession {
   /** WHIP: the flow it writes (wbs-webrtc-<peer>); WHEP: the flow it reads. */
   flow: string;
   up_s: number; connected: boolean;
-  /** Audio in the last 100 ms. */
+  /** Audio in the last 100 milliseconds. */
   live: boolean;
   age_s: number; packets: number; rtt_ms: number | null; loss: number | null;
   buffer_ms: number; slips: number; concealed: number; dbfs: number[]; error: string;
 }
 /** The whole reply of GET /api/webrtc. Why: the face reads all its values from this one object. */
 export interface WebRtc { host: string; turn: string; max: number; sessions: RtcSession[] }
-/** The leg that a COMS endpoint hears: A (PCM), B (this WebRTC backup), DEAD (both stale). */
+/** The leg that a COMS endpoint hears: A (PCM (Pulse-Code Modulation)), B (this WebRTC backup), DEAD (both stale). */
 export type Leg = 'A' | 'B' | 'DEAD';
 
 /** Gives an empty rack. Why: the face draws it before the first reply, and when the Tap does not answer. */
@@ -50,7 +50,7 @@ export const flowName = (id: string, label?: string): string =>
 export const isComsSlot = (peer: string): boolean => /^(line|pnl|stn)[1-8]$/.test(peer);
 
 /**
- * Polls GET /api/webrtc each 100 ms while the rack shows (and GET /api/coms each 500 ms when a COMS peer is in, and
+ * Polls GET /api/webrtc each 100 milliseconds while the rack shows (and GET /api/coms each 500 milliseconds when a COMS peer is in, and
  * GET /api/racks/flows each 5 s when a player is connected: the names of the flows),
  * and sends changes with POST /api/webrtc.
  *
@@ -58,7 +58,7 @@ export const isComsSlot = (peer: string): boolean => /^(line|pnl|stn)[1-8]$/.tes
  * rack is hidden, so that hidden views do not load the Tap ("lazy off screen").
  */
 class WebRtcState {
-  a: WebRtc = fresh();
+  reply: WebRtc = fresh();
   /** The COMS select of each endpoint with a backup leg (GET /api/coms → `ab`). */
   ab: Record<string, Leg> = {};
   online = false;
@@ -73,44 +73,44 @@ class WebRtcState {
   private namesAt = 0;
 
   /** Adds a listener for a change other than the levels. Why: the face draws the rack again only then. */
-  onChange(cb: () => void): () => void { this.listeners.add(cb); return () => this.listeners.delete(cb); }
+  onChange(listener: () => void): () => void { this.listeners.add(listener); return () => this.listeners.delete(listener); }
   /** Adds a listener that runs after each poll. Why: the meters move with each poll. */
-  onLevels(cb: () => void): () => void { this.meters.add(cb); return () => this.meters.delete(cb); }
+  onLevels(listener: () => void): () => void { this.meters.add(listener); return () => this.meters.delete(listener); }
   /** Calls each change listener. Why: one place tells the face to draw the rack again. */
-  private emit(): void { this.listeners.forEach((cb) => cb()); }
+  private emit(): void { this.listeners.forEach((listener) => listener()); }
   /** Polls only while `el` shows on the screen. Why: hidden views must not load the Tap. */
-  watch(el: Element): void { this.timer.watch(el); }
+  watch(element: Element): void { this.timer.watch(element); }
 
   /**
-   * Gets GET /api/webrtc once, and GET /api/coms each 500 ms when a session is a COMS endpoint.
+   * Gets GET /api/webrtc once, and GET /api/coms each 500 milliseconds when a session is a COMS endpoint.
    *
-   * Why: the timer calls this each 100 ms. `busy` stops a second poll while one is open.
+   * Why: the timer calls this each 100 milliseconds. `busy` stops a second poll while one is open.
    */
   async poll(): Promise<void> {
     if (this.busy) return;
     this.busy = true;
     try {
-      this.a = await (await fetch(`${DAEMON}/api/webrtc`, { cache: 'no-store' })).json();
+      this.reply = await (await fetch(`${DAEMON}/api/webrtc`, { cache: 'no-store' })).json();
       this.online = true;
-      if (this.a.sessions.some((s) => s.kind === 'whip' && isComsSlot(s.name)) && Date.now() - this.comsAt >= 500) {
+      if (this.reply.sessions.some((session) => session.kind === 'whip' && isComsSlot(session.name)) && Date.now() - this.comsAt >= 500) {
         this.comsAt = Date.now();
         this.ab = (await (await fetch(`${DAEMON}/api/coms`, { cache: 'no-store' })).json())?.ab ?? {};
       }
-      if (this.a.sessions.some((s) => s.kind === 'whep') && Date.now() - this.namesAt >= 5000) {
+      if (this.reply.sessions.some((session) => session.kind === 'whep') && Date.now() - this.namesAt >= 5000) {
         this.namesAt = Date.now();
         const flows: { id: string; label: string }[] = (await (await fetch(`${DAEMON}/api/racks/flows`, { cache: 'no-store' })).json())?.flows ?? [];
-        this.names = Object.fromEntries(flows.map((f) => [f.id, f.label]));
+        this.names = Object.fromEntries(flows.map((flow) => [flow.id, flow.label]));
       }
     } catch {
-      if (this.online) { this.online = false; this.a = fresh(); this.ab = {}; this.shape = ''; this.emit(); }
+      if (this.online) { this.online = false; this.reply = fresh(); this.ab = {}; this.shape = ''; this.emit(); }
       return;
     } finally { this.busy = false; }
     // The shape is the reply without the values that move all the time. The face draws the rack again only when
     // the shape changes.
     const moving = new Set(['dbfs', 'age_s', 'buffer_ms', 'packets', 'up_s', 'rtt_ms', 'loss', 'concealed']);
-    const shape = JSON.stringify([this.a, this.ab, this.a.sessions.map((s) => this.names[s.flow])], (k, v) => (moving.has(k) ? undefined : v));
+    const shape = JSON.stringify([this.reply, this.ab, this.reply.sessions.map((session) => this.names[session.flow])], (key, value) => (moving.has(key) ? undefined : value));
     if (shape !== this.shape) { this.shape = shape; this.emit(); }
-    this.meters.forEach((cb) => cb());
+    this.meters.forEach((listener) => listener());
   }
 
   /**
@@ -126,5 +126,5 @@ class WebRtcState {
   }
 }
 
-/** The one WEB RTC state of the XTM. Why: all faces of the rack share one poll. */
+/** The one `WEB RTC` state of the XTM. Why: all faces of the rack share one poll. */
 export const webrtc = new WebRtcState();

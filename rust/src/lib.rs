@@ -1,18 +1,18 @@
 // Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca).
-//! WEB RTC: WebRTC (Opus) audio in and out of the MXL pool (crate wbs-webrtc, XTM.WBSps.ca#91).
+//! `WEB RTC`: WebRTC (Opus) audio in and out of the MXL (Media eXchange Layer) pool (crate wbs-webrtc, XTM.WBSps.ca#91).
 //!
-//! The user request (2026-12-12): raw PCM stays the primary path of the intercom and the turrets. A WebRTC (Opus)
-//! leg runs in the background as a hot standby. A new MOIP tab, WEB RTC, routes WebRTC audio into the MXL pool as
-//! `wbs-webrtc-<peer>` flows, with `/api/webrtc` and WHIP / WHEP.
+//! The user request (2026-12-12): raw PCM (Pulse-Code Modulation) stays the primary path of the intercom and the turrets. A WebRTC (Opus)
+//! leg runs in the background as a hot standby. A new MOIP (Media over Internet Protocol) tab, `WEB RTC`, routes WebRTC audio into the MXL pool as
+//! `wbs-webrtc-<peer>` flows, with `/api/webrtc` and WHIP (WebRTC-HTTP Ingestion Protocol) / WHEP (WebRTC-HTTP Egress Protocol).
 //!
-//! - WHIP in (`POST /api/webrtc/whip/<peer>`, body: the browser's SDP offer): the peer's Opus audio is decoded
+//! - WHIP in (`POST /api/webrtc/whip/<peer>`, body: the browser's SDP (Session Description Protocol) offer): the peer's Opus audio is decoded
 //!   and written to the MXL flow `wbs-webrtc-<peer>` (48 kHz, 2 channels). A turret `stn1` writes
 //!   `wbs-webrtc-stn1`, which the COMS A/B select reads as its backup leg (COMS.WBSps.ca `failover.rs`).
 //! - WHEP out (`POST /api/webrtc/whep/<flow>`, body: the browser's SDP offer): the MXL flow is encoded to Opus and
 //!   sent to the browser.
-//! - `GET /api/webrtc`: each session (WHIP or WHEP) with its state, RTT, loss, buffer and levels; the TURN URL.
+//! - `GET /api/webrtc`: each session (WHIP or WHEP) with its state, RTT (Round-Trip Time), loss, buffer and levels; the TURN URL (Uniform Resource Locator).
 //! - `POST /api/webrtc` `{"close": <id>}` ends a session (the Tap host has no DELETE). `{"turn": "<url>"}` sets the
-//!   TURN URL that the pages give to their RTCPeerConnection (empty: LAN only).
+//!   TURN URL that the pages give to their RTCPeerConnection (empty: LAN (Local Area Network) only).
 //!
 //! The decisions (XTM.WBSps.ca#91, the plan's recommendations): step on switch (no alignment of the legs); the
 //! turret return is one stereo Opus track at 128 kb/s; LAN only first, TURN optional; Opus by libopus.
@@ -40,8 +40,8 @@ pub const FLOW_PREFIX: &str = "wbs-webrtc-";
 
 /// The most sessions at one time (WHIP and WHEP together).
 ///
-/// Why: each session has a thread, a UDP socket and an Opus codec. 24 turrets and panels and a few monitors fit.
-pub const MAX_SESSIONS: usize = 32;
+/// Why: each session has a thread, a UDP (User Datagram Protocol) socket and an Opus codec. 24 turrets and panels and a few monitors fit.
+pub const MAXIMUM_SESSIONS: usize = 32;
 
 /// Gives the MXL flow of a WHIP peer: `stn1` → `wbs-webrtc-stn1`. Why: one name rule for the Tap and the COMS.
 pub fn flow_id(peer: &str) -> String {
@@ -51,13 +51,13 @@ pub fn flow_id(peer: &str) -> String {
 /// True when `p` is a usable peer name: 1 … 24 characters of a-z, 0-9 and "-".
 ///
 /// Why: the name goes into a flow id, a folder name in shared memory. Other characters are refused.
-pub(crate) fn valid_peer(p: &str) -> bool {
-    (1..=24).contains(&p.len()) && p.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+pub(crate) fn valid_peer(peer: &str) -> bool {
+    (1..=24).contains(&peer.len()) && peer.bytes().all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-')
 }
 
 /// Gives GET /api/webrtc: each session, the host address of the sessions, and the TURN URL.
 ///
-/// Why: the WEB RTC face draws one module for each session; a page reads `turn` before it connects.
+/// Why: the `WEB RTC` face draws one module for each session; a page reads `turn` before it connects.
 pub fn status() -> Value {
     state::status()
 }
@@ -89,12 +89,12 @@ pub(crate) fn whep(flow: &str, offer: &str) -> RouteResult {
 ///
 /// Why: WHIP and WHEP differ only in the media of the session (ingest.rs or egress.rs).
 fn start(kind: state::Kind, name: &str, offer: &str) -> RouteResult {
-    if state::count() >= MAX_SESSIONS {
-        return Ok(json_error(503, &format!("{MAX_SESSIONS} sessions already")));
+    if state::count() >= MAXIMUM_SESSIONS {
+        return Ok(json_error(503, &format!("{MAXIMUM_SESSIONS} sessions already")));
     }
     let (rtc, socket, answer) = match session::open(offer) {
-        Ok(v) => v,
-        Err(e) => return Ok(json_error(400, &e)),
+        Ok(opened) => opened,
+        Err(open_error) => return Ok(json_error(400, &open_error)),
     };
     let (id, stop) = state::add(kind, name);
     let media: Box<dyn session::Media> = match kind {
@@ -113,19 +113,19 @@ fn start(kind: state::Kind, name: &str, offer: &str) -> RouteResult {
 /// Applies POST /api/webrtc: `{"close": <id>}` ends a session; `{"turn": "<url>"}` sets the TURN URL.
 ///
 /// Why: the Tap host has no DELETE method, so the end of a WHIP / WHEP session is a POST.
-pub(crate) fn post(d: &Map<String, Value>) -> Result<Value, String> {
-    if let Some(id) = d.get("close") {
+pub(crate) fn post(body: &Map<String, Value>) -> Result<Value, String> {
+    if let Some(id) = body.get("close") {
         let id = id.as_u64().ok_or("close: a session id")?;
         if !state::close(id) {
             return Err(format!("no session {id}"));
         }
     }
-    if let Some(t) = d.get("turn") {
-        let t = t.as_str().ok_or("turn: a text")?.trim();
-        if !(t.is_empty() || t.starts_with("turn:") || t.starts_with("turns:")) {
+    if let Some(turn_url) = body.get("turn") {
+        let turn_url = turn_url.as_str().ok_or("turn: a text")?.trim();
+        if !(turn_url.is_empty() || turn_url.starts_with("turn:") || turn_url.starts_with("turns:")) {
             return Err("turn: empty, or a turn: / turns: URL".into());
         }
-        state::set_turn(t);
+        state::set_turn(turn_url);
     }
     Ok(json!(status()))
 }
