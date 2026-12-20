@@ -132,7 +132,7 @@ export class WebRtcView {
 
   /** Draws all modules again and makes their meters. Why: a session came, went, or changed its state. */
   private render(): void {
-    const sessionList = webrtc.a.sessions;
+    const sessionList = webrtc.reply.sessions;
     const mods = sessionList.length ? [...sessionList.filter((session) => session.kind === 'whip').map(inHtml), ...sessionList.filter((session) => session.kind === 'whep').map(outHtml)].join('') : idleHtml();
     this.element.innerHTML = `<div class="wbs-bay ir-bay rtc-bay">${mods}</div>`;
     this.meters = new Map([...this.element.querySelectorAll<HTMLElement>('[data-rtc-bars]')].map((barsElement) => [+barsElement.dataset.rtcBars!, new Pod22Rack8(barsElement, 2, true)]));
@@ -141,7 +141,7 @@ export class WebRtcView {
 
   /** Moves the meters to the levels of the last poll. Why: a session without audio shows no level. */
   private levels(): void {
-    for (const session of webrtc.a.sessions) this.meters.get(session.id)?.render(session.live && session.dbfs.length ? { peak: session.dbfs, rms: session.dbfs } : null);
+    for (const session of webrtc.reply.sessions) this.meters.get(session.id)?.render(session.live && session.dbfs.length ? { peak: session.dbfs, rms: session.dbfs } : null);
     this.meters.get(0)?.render(null);
   }
 
@@ -158,9 +158,9 @@ export class WebRtcView {
     const hovered = element as HTMLElement;
     const moduleElement = hovered.closest<HTMLElement>('[data-rtc]');
     if (!moduleElement || hovered.dataset?.rtcClose === undefined) return null;
-    const id = +moduleElement.dataset.rtc!, session = webrtc.a.sessions.find((candidate) => candidate.id === id);
+    const id = +moduleElement.dataset.rtc!, session = webrtc.reply.sessions.find((candidate) => candidate.id === id);
     if (!session) return null;
-    const sessionIndex = webrtc.a.sessions.indexOf(session);
+    const sessionIndex = webrtc.reply.sessions.indexOf(session);
     return {
       module: `WEB RTC ${session.kind === 'whip' ? 'IN' : 'OUT'} ${session.name.toUpperCase()}`,
       does: session.kind === 'whip' ? `A WebRTC peer into the MXL pool as ${session.flow}` : `${session.flow} out to a WebRTC player`,
