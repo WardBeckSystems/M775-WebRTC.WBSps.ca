@@ -33,10 +33,16 @@ impl Plugin for WebRtcPlugin {
     }
 }
 
+/// The application, as it declares itself (wbs_plugin::shape): its name, model, domain and the MXL flows it makes.
+///
+/// Why: the SDP and the NMOS senders tag each flow with its app, its domain and the domain's shape.
+pub static APP: wbs_plugin::shape::App = wbs_plugin::shape::App { name: "WEB RTC", model: "M775", domain: wbs_plugin::shape::Domain::Moip, flows: &["wbs-webrtc-"] };
+
 /// Registers the WEB RTC plugin and its signal path, and declares its parameters.
 ///
 /// Why: the Tap host calls it once at the start. Without it, /api/webrtc and the parameters do not exist.
 pub fn plug() {
+    wbs_plugin::shape::declare(&APP);
     wbs_plugin::register(&WebRtcPlugin);
     wbs_plugin::path::provide(hop);
     wbs_plugin::params::declare(params());
@@ -138,5 +144,12 @@ mod tests {
         assert_eq!(v["turn"], "turn:turn.example:3478");
         assert!(crate::post(&serde_json::from_str(r#"{"turn": "http://x"}"#).unwrap()).is_err());
         assert!(crate::post(&serde_json::from_str(r#"{"close": 999999}"#).unwrap()).is_err());
+    }
+
+    #[test]
+    fn declares_itself() {
+        wbs_plugin::shape::declare(&super::APP);
+        let a = wbs_plugin::shape::app_of("wbs-webrtc-stn1").expect("wbs-webrtc-stn1 has its app");
+        assert_eq!((a.name, a.domain), ("WEB RTC", wbs_plugin::shape::Domain::Moip));
     }
 }
