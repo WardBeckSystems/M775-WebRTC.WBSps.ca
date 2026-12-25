@@ -10,18 +10,18 @@
 Two modules that bring WebRTC (Opus) audio into the Ward-Beck Audio Tap and send it out, with no install at the far end
 but a web browser ([XTM.WBSps.ca#91](https://github.com/WardBeckSystems/XTM.WBSps.ca/issues/91)).
 
-- **M775 Web RTC In**: one module for each sender (WHIP). Its audio becomes a flow that any module can take.
-- **M775T Web RTC Out**: one module for each player (WHEP). It sends one flow of the Tap.
+- **M775 Web RTC In**: one module for each sender (WHIP (WebRTC-HTTP Ingestion Protocol)). Its audio becomes a flow that any module can take.
+- **M775T Web RTC Out**: one module for each player (WHEP (WebRTC-HTTP Egress Protocol)). It sends one flow of the Tap.
 
 Their first job is the backup of the intercom.
 
-Raw PCM stays the primary path of the intercom and the turrets. A WebRTC leg runs in the background as a hot
-standby: a peer sends its audio with WHIP, and the Tap writes it to the MXL flow `wbs-webrtc-<peer>`. The COMS A/B
+Raw PCM (pulse-code modulation) stays the primary path of the intercom and the turrets. A WebRTC leg runs in the background as a hot
+standby: a peer sends its audio with WHIP, and the Tap writes it to the MXL (Media eXchange Layer) flow `wbs-webrtc-<peer>`. The COMS A/B
 select (COMS.WBSps.ca `rust/src/failover.rs`) reads `wbs-webrtc-<slot>` as the backup leg of each line, panel and
 turret (`line1` … 8, `pnl1` … 8, `stn1` … 8). It switches to B when the PCM's write head is more than 20 ms old,
 and back to A after 2 s healthy, with a 5 ms crossfade.
 
-The XTM shows it under **MOIP → WEB RTC**.
+The XTM (Ward-Beck XTM console) shows it under **MOIP → WEB RTC**.
 
 ## Front
 
@@ -103,7 +103,7 @@ Control by a protocol: each line of [Parameters](#parameters) has the same path 
 <!-- made:api -->
 The Tap answers on `http://localhost:8467`. The answers below are from a Tap with no settings, cut where "…" stands. Send a body with `curl -s localhost:8467/<route> -d '<body>'`.
 
-**`GET /api/webrtc`**: each session (WHIP or WHEP) with its state, RTT, loss, buffer and levels; the TURN URL.
+**`GET /api/webrtc`**: each session (WHIP or WHEP) with its state, RTT (Round-Trip Time), loss, buffer and levels; the TURN URL (Uniform Resource Locator).
 
 ```json
 { "host": "192.0.2.20", "turn": "", "max": 32, "sessions": [] }
@@ -121,12 +121,13 @@ The Tap answers on `http://localhost:8467`. The answers below are from a Tap wit
 | Method and path | Body | Answer |
 |---|---|---|
 | `GET /api/webrtc` | | `{host, turn, max, sessions: [{id, kind, name, flow, up_s, connected, live, age_s, packets, rtt_ms, loss, buffer_ms, slips, concealed, dbfs, error}]}` |
-| `POST /api/webrtc/whip/<peer>` | The SDP offer (`application/sdp`), sendonly audio | 201, the SDP answer, `Location: /api/webrtc/session/<id>`. The peer's audio goes to `wbs-webrtc-<peer>`. A new WHIP of the same peer ends the old session. |
+| `POST /api/webrtc/whip/<peer>` | The SDP (Session Description Protocol) offer (`application/sdp`), sendonly audio | 201, the SDP answer, `Location: /api/webrtc/session/<id>`. The peer's audio goes to `wbs-webrtc-<peer>`. A new WHIP of the same peer ends the old session. |
 | `POST /api/webrtc/whep/<flow>` | The SDP offer, recvonly audio | 201, the SDP answer. The flow (48 kHz; mono goes to both channels, a wider flow gives its first two) is sent as Opus. Refused (409) when the install profile allows no transmission. |
 | `POST /api/webrtc` | `{"close": <id>}` | Ends the session. The Tap host has no DELETE, so this replaces WHIP's DELETE. |
 | `POST /api/webrtc` | `{"turn": "turn:host:3478"}` | Sets the TURN URL that the pages use (empty: LAN only). |
 
-Peer names: 1 … 24 characters of `a-z`, `0-9` and `-`. Max. 32 sessions.
+Peer names: 1 … 24 characters of `a-z`, `0-9` and `-`. Max. 32 sessions. A new session after that gets 503.
+A bad peer name, a bad offer or a bad body gets 400.
 
 The answer has one host candidate: the Tap's primary IPv4 (`WBS_MXL_IP` changes it) on a free UDP port.
 
@@ -159,10 +160,10 @@ Crate [`wbs-webrtc`](https://github.com/WardBeckSystems/M775-WebRTC.WBSps.ca/tre
 
 | Public item | What it does |
 |---|---|
-| `fn plug()` | Registers the WEB RTC plugin and declares its parameters. |
-| `fn params() -> Vec<wbs_plugin::params::Param>` | Gives the WEB RTC parameters for the registry: webrtc/…. |
+| `fn plug()` | Registers the `WEB RTC` plugin and its signal path, and declares its parameters. |
+| `fn params() -> Vec<wbs_plugin::params::Param>` | Gives the `WEB RTC` parameters for the registry: webrtc/…. |
 | `const FLOW_PREFIX: &str = "wbs-webrtc-"` | The start of each flow that a WHIP peer writes. |
-| `const MAX_SESSIONS: usize = 32` | The most sessions at one time (WHIP and WHEP together). |
+| `const MAXIMUM_SESSIONS: usize = 32` | The most sessions at one time (WHIP and WHEP together). |
 | `fn flow_id(peer: &str) -> String` | Gives the MXL flow of a WHIP peer: `stn1` → `wbs-webrtc-stn1`. |
 | `fn status() -> Value` | Gives GET /api/webrtc: each session, the host address of the sessions, and the TURN URL. |
 
@@ -170,14 +171,14 @@ Crate [`wbs-webrtc`](https://github.com/WardBeckSystems/M775-WebRTC.WBSps.ca/tre
 
 | Export | File | What it is |
 |---|---|---|
-| `const slotOfPanel` | [web/backup-leg.ts](web/backup-leg.ts) | Gives the COMS slot of a panel id: M7886.3 → stn3, M494.3 (the M7880) → line3, other → ''. |
-| `const stereoAnswer` | [web/backup-leg.ts](web/backup-leg.ts) | Gives the answer SDP with stereo 128 kb/s Opus asked of the sender. |
+| `const slotOfPanel` | [web/backup-leg.ts](web/backup-leg.ts) | Gives the COMS slot of a panel id: M7886.3 → `stn3`, M494.3 (the M7880) → line3, other → ''. |
+| `const stereoAnswer` | [web/backup-leg.ts](web/backup-leg.ts) | Gives the answer SDP (Session Description Protocol) with stereo 128 kb/s Opus asked of the sender. |
 | `openBackupLeg(panel, base)` | [web/backup-leg.ts](web/backup-leg.ts) | Opens the backup leg of `panel` and keeps it open. |
-| `class WebRtcView` | [web/index.ts](web/index.ts) | The view of the WEB RTC bucket: it draws the modules, moves the meters and handles the clicks. |
+| `class WebRtcView` | [web/index.ts](web/index.ts) | The view of the `WEB RTC` bucket: it draws the modules, moves the meters and handles the clicks. |
 | `const fresh` | [web/webrtc.ts](web/webrtc.ts) | Gives an empty bucket. |
 | `const flowName` | [web/webrtc.ts](web/webrtc.ts) | Gives the name of a flow for a small screen: its label with no brand at the start and no format in brackets. |
 | `const isComsSlot` | [web/webrtc.ts](web/webrtc.ts) | A COMS endpoint name: line1 … 8, pnl1 … 8, stn1 … 8. |
-| `const webrtc` | [web/webrtc.ts](web/webrtc.ts) | The one WEB RTC state of the XTM. |
+| `const webrtc` | [web/webrtc.ts](web/webrtc.ts) | The one `WEB RTC` state of the XTM. |
 
 `data-*` handles (the code looks for them): `data-rtc`, `data-rtc-bars`, `data-rtc-close`.
 
@@ -197,14 +198,14 @@ wbs-webrtc = { path = "../../WebRTC.WBSps.ca/rust" }
 The example [rust/examples/use_it.rs](rust/examples/use_it.rs):
 
 ```rust
-//! Reads the state of WEB RTC and the flow name of a peer, as a program in the Tap does (the COMS backup leg).
+//! Reads the state of `WEB RTC` and the flow name of a peer, as a program in the Tap does (the COMS backup leg).
 fn main() {
     // The flow that the peer "stn1" (turret 1) writes after POST /api/webrtc/whip/stn1.
     println!("stn1 writes {}", wbs_webrtc::flow_id("stn1"));
 
-    // The same reply as GET /api/webrtc: the sessions, the most there can be, the TURN URL.
+    // The same reply as GET /api/webrtc: the sessions, the most there can be, the TURN URL (Uniform Resource Locator).
     let state = wbs_webrtc::status();
-    println!("{} of {} sessions", state["sessions"].as_array().map_or(0, Vec::len), wbs_webrtc::MAX_SESSIONS);
+    println!("{} of {} sessions", state["sessions"].as_array().map_or(0, Vec::len), wbs_webrtc::MAXIMUM_SESSIONS);
 
     // The setting that the Tap offers for control: webrtc/turn.
     println!("{} parameter", wbs_webrtc::params().len());
@@ -248,6 +249,11 @@ node tools/module-test.mjs WebRTC.WBSps.ca
 ```
 <!-- /made:test -->
 
+## MIDI 2.0
+
+MIDI (Musical Instrument Digital Interface) 2.0: see [midi/README.md](midi/README.md) and
+[midi/profile.json](midi/profile.json). The profile is a draft. It has one parameter, `webrtc/turn`.
+
 ## Decisions (XTM.WBSps.ca#91)
 
 Each one is the recommendation of the proposal (its section 5), taken 2026-12-13 (2026|59) so the work could finish.
@@ -276,6 +282,13 @@ This repository is a submodule of the Tap at `modules/WebRTC.WBSps.ca` and of th
   `host/Cargo.toml` `wbs-webrtc.workspace = true`; the host calls `wbs_webrtc::plug()` with the other plugins.
 - XTM: the view loads `WebRTC.WBSps.ca/web/index.ts` when the folder is there (`import.meta.glob`). Without it, the
   XTM has no WEB RTC key.
+
+To deploy:
+
+1. Build the Tap with `cargo build --release`.
+2. Install the Tap on Linux with `bash linux/install.sh`, on macOS with `bash macos/install.sh`. The install
+   profile must permit transmission for M775T.
+3. Build the XTM face with `npm install` and then `npm run build`.
 
 ## Files
 
