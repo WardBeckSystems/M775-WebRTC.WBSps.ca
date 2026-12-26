@@ -25,10 +25,8 @@ import { dotName, twoLines } from '../../src/views/xtm/lib/dot-name';
 import { Pod22Rack8 } from '../../src/meters/pod22';
 import { webrtc, flowName, isComsSlot, type RtcSession, type Leg } from './webrtc';
 import './webrtc.css';
+import { escapeMarkup } from '../../src/core/escape-markup';
 
-/** Escapes text for HTML (HyperText Markup Language). Why: peer names come from the network and go into innerHTML. */
-const escapeHtml = (value: unknown): string =>
-  String(value ?? '').replace(/[&<>"]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[character]!));
 /** The width of each dot-matrix screen, in characters. Why: all screens on the module have the same width. */
 const SCREEN_COLUMNS = 7;
 /** Gives a name on two rows of a screen, in whole words. Why: a flow's name is longer than one row. */
@@ -68,16 +66,16 @@ function inLamp(session: RtcSession): [string, string] {
 const netTip = (session: RtcSession): string =>
   `${session.rtt_ms == null ? 'RTT not measured yet' : `RTT ${session.rtt_ms} ms`}, ${session.loss == null ? 'no loss report yet' : `loss ${Math.round(session.loss * 1000) / 10} %`}, ${session.packets} frames, ${session.concealed} samples concealed, buffer ${session.buffer_ms} ms`;
 
-/** Gives the HTML of one `WEB RTC IN` module (a WHIP peer). Why: the face draws the rack again at each change. */
+/** Gives the HTML (HyperText Markup Language) of one `WEB RTC IN` module (a WHIP peer). Why: the face draws the rack again at each change. */
 function inHtml(session: RtcSession): string {
   const [lamp, tip] = inLamp(session);
   const slip = session.slips > 0 ? `<span class="rtc-slips" title="${session.slips} slips: the buffer went empty or too full">${dotName(`${session.slips} SLIP`, SCREEN_COLUMNS, '', 'red')}</span>` : '';
-  return `<section class="wbs-mod ir-mod rtc-mod rtc-in" data-rtc="${session.id}" aria-label="WebRTC peer ${escapeHtml(session.name)}">
+  return `<section class="wbs-mod ir-mod rtc-mod rtc-in" data-rtc="${session.id}" aria-label="WebRTC peer ${escapeMarkup(session.name)}">
     ${TOP(RECEIVER_MODEL)}
-    <div class="wbs-mod-grp" data-title="PEER" title="${escapeHtml(`${session.name}: ${netTip(session)}`)}">${dotName(session.name.toUpperCase(), SCREEN_COLUMNS, '', 'yellow')}</div>
-    <div class="wbs-mod-grp"><i class="rtc-lamp ${lamp}" title="${escapeHtml(tip)}"></i></div>
+    <div class="wbs-mod-grp" data-title="PEER" title="${escapeMarkup(`${session.name}: ${netTip(session)}`)}">${dotName(session.name.toUpperCase(), SCREEN_COLUMNS, '', 'yellow')}</div>
+    <div class="wbs-mod-grp"><i class="rtc-lamp ${lamp}" title="${escapeMarkup(tip)}"></i></div>
     <div class="wbs-mod-grp rtc-meter">${bars(session.id)}</div>
-    <div class="wbs-mod-grp" data-title="OUT" title="${escapeHtml(`${session.flow}: the MXL flow it writes, for the router and the COMS`)}">${two(session.flow.replace(/^wbs-webrtc-/, 'RTC ').toUpperCase(), session.live ? 'green' : 'red')}${slip}</div>
+    <div class="wbs-mod-grp" data-title="OUT" title="${escapeMarkup(`${session.flow}: the MXL flow it writes, for the router and the COMS`)}">${two(session.flow.replace(/^wbs-webrtc-/, 'RTC ').toUpperCase(), session.live ? 'green' : 'red')}${slip}</div>
     ${closeKey(true)}
     <div class="wbs-mod-does">WEB RTC IN</div>
   </section>`;
@@ -85,10 +83,10 @@ function inHtml(session: RtcSession): string {
 
 /** Gives the HTML of one `WEB RTC OUT` module (a WHEP player). Why: the face draws the rack again at each change. */
 function outHtml(session: RtcSession): string {
-  return `<section class="wbs-mod ir-mod rtc-mod rtc-out" data-rtc="${session.id}" aria-label="WebRTC player of ${escapeHtml(session.flow)}">
+  return `<section class="wbs-mod ir-mod rtc-mod rtc-out" data-rtc="${session.id}" aria-label="WebRTC player of ${escapeMarkup(session.flow)}">
     ${TOP(TRANSMITTER_MODEL)}
-    <div class="wbs-mod-grp" data-title="INPUT" title="${escapeHtml(`${webrtc.names[session.flow] ?? session.flow} (${session.flow}): the flow it sends; ${session.error || netTip(session)}`)}">${two(flowName(session.flow, webrtc.names[session.flow]).toUpperCase(), session.live ? 'green' : 'red')}</div>
-    <div class="wbs-mod-grp"><i class="rtc-lamp ${session.live ? 'lit' : 'bad'}" title="${escapeHtml(session.live ? 'sending' : session.error || 'not sending')}"></i></div>
+    <div class="wbs-mod-grp" data-title="INPUT" title="${escapeMarkup(`${webrtc.names[session.flow] ?? session.flow} (${session.flow}): the flow it sends; ${session.error || netTip(session)}`)}">${two(flowName(session.flow, webrtc.names[session.flow]).toUpperCase(), session.live ? 'green' : 'red')}</div>
+    <div class="wbs-mod-grp"><i class="rtc-lamp ${session.live ? 'lit' : 'bad'}" title="${escapeMarkup(session.live ? 'sending' : session.error || 'not sending')}"></i></div>
     <div class="wbs-mod-grp rtc-meter">${bars(session.id)}</div>
     ${closeKey(true)}
     <div class="wbs-mod-does">WEB RTC OUT</div>
@@ -100,7 +98,7 @@ function idleHtml(): string {
   const tip = webrtc.online ? `A peer connects with WHIP: POST /api/webrtc/whip/<peer> (the SDP offer). A player with WHEP: POST /api/webrtc/whep/<flow>.` : 'The Tap does not answer';
   return `<section class="wbs-mod ir-mod rtc-mod rtc-in ir-idle" aria-label="WebRTC: no peer">
     ${TOP(RECEIVER_MODEL)}
-    <div class="wbs-mod-grp" data-title="PEER" title="${escapeHtml(tip)}">${dotName(webrtc.online ? 'NO PEER' : 'NO TAP', SCREEN_COLUMNS, '', 'red')}</div>
+    <div class="wbs-mod-grp" data-title="PEER" title="${escapeMarkup(tip)}">${dotName(webrtc.online ? 'NO PEER' : 'NO TAP', SCREEN_COLUMNS, '', 'red')}</div>
     <div class="wbs-mod-grp"><i class="rtc-lamp"></i></div>
     <div class="wbs-mod-grp rtc-meter">${bars(0)}</div>
     <div class="wbs-mod-grp" data-title="OUT">${two('', 'red')}</div>
