@@ -88,6 +88,33 @@ A module comes by itself when a sender or a player connects, and goes when it le
 | The bars | The level of the flow. |
 | CLOSE | Ends the session. |
 
+## A contributor's mix-minus return
+
+A browser contributor sends with WHIP and listens with WHEP. So that it does not hear itself late, its return is a
+mix of everything but itself. The [M826 Matrix Mixer](https://github.com/WardBeckSystems/M826-Matrix-Mixer.WBSps.ca)
+(MIXERS → MATRIX) makes that mix. For two contributors, `guest1` and `guest2`:
+
+1. Connect both contributors (`POST /api/webrtc/whip/guest1`, `…/guest2`).
+2. In the matrix, put `wbs-webrtc-guest1` on input 1 and `wbs-webrtc-guest2` on input 2.
+3. Switch on the crosspoint from input 2 to output 1, and from input 1 to output 2. Output n is the return of
+   contributor n: leave the crosspoint from input n to output n off.
+4. For the program, put each other source of it on a free input and switch it on to outputs 1 and 2. Do not use a
+   program mix that already holds a contributor: that contributor then hears itself.
+5. Each contributor plays `POST /api/webrtc/whep/wbs-matrix-out<n>`.
+
+```sh
+curl -s localhost:8467/api/matrix -d '{"in": 1, "flow": "wbs-webrtc-guest1"}'
+curl -s localhost:8467/api/matrix -d '{"in": 2, "flow": "wbs-webrtc-guest2"}'
+curl -s localhost:8467/api/matrix -d '{"xp": [2, 1], "on": true}'
+curl -s localhost:8467/api/matrix -d '{"xp": [1, 2], "on": true}'
+```
+
+The patch stays when a contributor connects again, and after a restart of the Tap. The matrix preset `mixminus` does
+step 3 for all sixteen at one time, but it replaces every crosspoint of the matrix.
+
+These modules carry sound only. Video from a browser is not built
+([XTM.WBSps.ca#276](https://github.com/WardBeckSystems/XTM.WBSps.ca/issues/276)).
+
 ## Ins and outs
 
 <!-- made:io -->

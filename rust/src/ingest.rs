@@ -19,7 +19,7 @@ use str0m::format::Codec;
 use str0m::media::MediaData;
 use str0m::Rtc;
 use wbs_mxl::{engine, media_now, ClockedWriter, MxlFlow};
-use wbs_rackio::{peaks_f64, MAX_BLOCK, RING_S};
+use wbs_rackio::{lock, peaks_f64, MAX_BLOCK, RING_S};
 
 /// The rate of the flow and of Opus. Why: Opus in WebRTC is always 48 kHz.
 pub(crate) const RATE: u32 = 48_000;
@@ -174,13 +174,22 @@ impl Media for Ingest {
 }
 
 impl Drop for Ingest {
-    /// Removes the flow when the session ends. Why: a peer that went must not leave a flow that looks alive.
+    /// Removes the flow when the session ends. Why: a peer that went must not leave a flow that looks alive. Only its own
+    /// flow: when the peer connected again, the new session's flow of the same id is listed now, and it stays.
     fn drop(&mut self) {
         if let Some(flow) = self.flow.take() {
-            wbs_mxl::unregister_flow(&flow.flow_id);
+            unregister_this_flow(&flow);
             flow.close();
         }
     }
+}
+
+/// Takes `flow` out of the Tap's flow list only when it is the listed one.
+///
+/// Why: a new session of the same peer lists its flow under the same id while the old session ends. A removal by id
+/// (`wbs_mxl::unregister_flow`) then took the new flow out, and the return and the router lost the peer.
+fn unregister_this_flow(flow: &Arc<MxlFlow>) {
+    lock(&wbs_mxl::REGISTERED).retain(|listed| !Arc::ptr_eq(listed, flow));
 }
 
 #[cfg(test)]
@@ -205,6 +214,22 @@ mod tests {
             out.push(packet);
         }
         out
+    }
+
+    /// Checks that the end of an old session leaves the new flow of the same peer in the list.
+    #[test]
+    fn an_old_session_does_not_remove_the_new_flow_of_its_peer() {
+        let folder = std::env::temp_dir().join(format!("wbs-webrtc-flows-{}", std::process::id()));
+        let flow = || Arc::new(MxlFlow::new(&folder.to_string_lossy(), "dom", "wbs-webrtc-test-reconnect-flow", "TEST", RATE, CHANNELS, 4800, 256, "rack"));
+        let is_listed = |wanted: &Arc<MxlFlow>| wbs_mxl::registered_flows().iter().any(|listed| Arc::ptr_eq(listed, wanted));
+        let (old, new) = (flow(), flow());
+        wbs_mxl::register_flow(old.clone());
+        wbs_mxl::register_flow(new.clone());
+        unregister_this_flow(&old);
+        assert!(is_listed(&new), "the new flow stays");
+        unregister_this_flow(&new);
+        assert!(!is_listed(&new), "its own session removes it");
+        let _ = std::fs::remove_dir_all(&folder);
     }
 
     #[test]

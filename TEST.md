@@ -12,7 +12,7 @@ The command uses [test/module-test.json](test/module-test.json). It checks these
 
 | Check | What it checks |
 |---|---|
-| `cargo test -p wbs-webrtc` | Peer names and the flow name rule. A WHIP offer gets a recvonly Opus answer with a host candidate, and the client takes it; a WHEP offer gets a sendonly answer; a bad offer is refused (400, not 500). End to end on this machine: ICE, DTLS, SRTP, and 10 Opus frames from a client into a session. The decoder: frames in order give 20 ms each; a lost frame is concealed (FEC and PLC) with no hole; a late frame gives nothing. The jitter buffer: frames ±10 ms late pass with no slip; an underrun and an overrun each count one. A new WHIP of the same peer stops the old session. The routes and POST `close` / `turn`. |
+| `cargo test -p wbs-webrtc` | Peer names and the flow name rule. A WHIP offer gets a recvonly Opus answer with a host candidate, and the client takes it; a WHEP offer gets a sendonly answer; a bad offer is refused (400, not 500). End to end on this machine: ICE, DTLS, SRTP, and 10 Opus frames from a client into a session. The decoder: frames in order give 20 ms each; a lost frame is concealed (FEC and PLC) with no hole; a late frame gives nothing. The jitter buffer: frames ±10 ms late pass with no slip; an underrun and an overrun each count one. A new WHIP of the same peer stops the old session. The end of the old session leaves the new session's flow of the same peer in the list. The routes and POST `close` / `turn`. |
 | The XTM, headless, on MOIP → WEB RTC | At least 1 module (`.rtc-in`: NO PEER, or NO TAP) |
 | The same view with a made-up reply of the Tap | Turret 1 heard on its backup and a guest (two M775), and a player of the master (M775T): the name on each screen |
 | `GET /api/webrtc` (only when the Tap answers) | The keys `host`, `turn`, `max`, `sessions` |
@@ -35,6 +35,18 @@ cargo test -p wbs-webrtc -- --ignored chrome
 ```
 
 Chrome sends an oscillator as Opus to a session on this machine. The test passes at 50 frames.
+
+The mix-minus return of two browser contributors (it starts headless Chrome and its own dry-run Tap on a spare port;
+run it by hand from this folder, inside the Tap repository):
+
+```sh
+node test/contributor-return-chrome.mjs --tap-bin ../../target/release/ward-beck-audio-tap
+```
+
+It runs the steps of [README.md](README.md#a-contributors-mix-minus-return) with a 500 Hz and a 3000 Hz contributor. It
+passes when each return holds the other contributor's tone at least 30 decibels above its own, also after one
+contributor connects again. 2026-12-25: 8 of 8 runs passed on a busy computer. Before the fix of that day, a run could fail: the end of the
+old session removed the new flow of the same peer.
 
 ## Test by hand
 
