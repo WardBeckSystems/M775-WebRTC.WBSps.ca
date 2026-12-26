@@ -3,7 +3,7 @@
   "modules": [
     {
       "model": "M775",
-      "keys": 1,
+      "keys": 2,
       "lit": [],
       "dm": [
         "NO TAP",
