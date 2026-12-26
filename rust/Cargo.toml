@@ -1,23 +1,25 @@
 [package]
 name = "wbs-webrtc"
 description = "WEB RTC: WebRTC (Opus) audio in and out of the MXL pool, WHIP in to wbs-webrtc-<peer> and WHEP out of any flow; the backup leg of the intercom (XTM.WBSps.ca#91)"
-version.workspace = true
-edition.workspace = true
-license-file.workspace = true
-publish.workspace = true
+version = "26.12.22"
+edition = "2021"
+license = "Apache-2.0"
+publish = false
 
+# The shared crates come from Ward-Beck-Module-Core by tag, so that a clone of this repository builds alone; the
+# Audio Tap patches that address to its core/ folder (WardBeckSystems/Ward-Beck-Audio-Tap#101).
 [dependencies]
 # Opus by libopus (built from its source by the crate, no system library), FEC and PLC (XTM.WBSps.ca#91 decision).
 opus-codec = "0.2"
-serde_json.workspace = true
+serde_json = { version = "1", features = ["preserve_order"] }
 # WebRTC sans-IO; the pure-Rust crypto, so that Windows and macOS build with no OpenSSL (XTM.WBSps.ca#91).
 str0m = { version = "0.26", default-features = false, features = ["rust-crypto"] }
-wbs-log.workspace = true
-wbs-mxl.workspace = true
-wbs-net.workspace = true
-wbs-common.workspace = true
-wbs-plugin.workspace = true
-wbs-rackio.workspace = true
+wbs-log = { git = "https://github.com/WardBeckSystems/Ward-Beck-Module-Core", tag = "v1.0.0" }
+wbs-mxl = { git = "https://github.com/WardBeckSystems/Ward-Beck-Module-Core", tag = "v1.0.0" }
+wbs-net = { git = "https://github.com/WardBeckSystems/Ward-Beck-Module-Core", tag = "v1.0.0" }
+wbs-common = { git = "https://github.com/WardBeckSystems/Ward-Beck-Module-Core", tag = "v1.0.0" }
+wbs-plugin = { git = "https://github.com/WardBeckSystems/Ward-Beck-Module-Core", tag = "v1.0.0" }
+wbs-rackio = { git = "https://github.com/WardBeckSystems/Ward-Beck-Module-Core", tag = "v1.0.0" }
 
 [build-dependencies]
-wbs-plugin-build.workspace = true
+wbs-plugin-build = { git = "https://github.com/WardBeckSystems/Ward-Beck-Module-Core", tag = "v1.0.0" }

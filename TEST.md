@@ -71,3 +71,11 @@ You need a Tap with this plugin, and the COMS.
 
 Last test by hand: not done yet. 2026-12-13: the Chrome test above passed on this machine (58 Opus frames in 3.1 s);
 the face was seen headless with the Tap shut out (one module, NO TAP).
+
+## Test this repository alone
+
+A clone of this repository is enough: the shared crates come from git. On Linux, first install `libasound2-dev libudev-dev pkg-config`.
+
+```sh
+cargo test --locked --manifest-path rust/Cargo.toml
+```
