@@ -26,6 +26,7 @@ mod ingest;
 mod plugin;
 mod session;
 mod state;
+mod video;
 
 // Two lines: the host build.rs finds a plugin by the line `pub use plugin::plug;`.
 pub use plugin::params;
@@ -100,17 +101,40 @@ fn start(kind: state::Kind, name: &str, offer: &str) -> RouteResult {
     let media: Box<dyn session::Media> = match kind {
         state::Kind::Whip => Box::new(ingest::Ingest::new(id, name)),
         state::Kind::Whep => Box::new(egress::Egress::new(id, name)),
+        state::Kind::Video => return Ok(json_error(400, "video goes to /api/webrtc/video/whip/<peer>")),
     };
     session::spawn(id, rtc, socket, media, stop);
+    Ok(answered(id, answer))
+}
+
+/// Answers `POST /api/webrtc/video/whip/<peer>`: picture and sound through MediaMTX and the gateway (video.rs).
+///
+/// Why: XTM.WBSps.ca#276, browser video in. The same exchange as WHIP, so a browser sends it the same way.
+pub(crate) fn video_whip(peer: &str, offer: &str) -> RouteResult {
+    if !valid_peer(peer) {
+        return Ok(json_error(400, "the peer name: 1 … 24 characters of a-z, 0-9 and -"));
+    }
+    if state::count() >= MAXIMUM_SESSIONS {
+        return Ok(json_error(503, &format!("{MAXIMUM_SESSIONS} sessions already")));
+    }
+    match video::start(peer, offer) {
+        Ok((id, answer)) => Ok(answered(id, answer)),
+        Err((status, error)) => Ok(json_error(status, &error)),
+    }
+}
+
+/// The 201 of WHIP and WHEP: the SDP answer and the session's address.
+fn answered(id: u64, answer: String) -> Reply {
     let headers = vec![
         ("Content-Type".to_string(), "application/sdp".to_string()),
         ("Location".to_string(), format!("/api/webrtc/session/{id}")),
         ("Access-Control-Expose-Headers".to_string(), "Location".to_string()),
     ];
-    Ok(Reply::Raw(201, headers, answer.into_bytes()))
+    Reply::Raw(201, headers, answer.into_bytes())
 }
 
-/// Applies POST /api/webrtc: `{"close": <id>}` ends a session; `{"turn": "<url>"}` sets the TURN URL.
+/// Applies POST /api/webrtc: `{"close": <id>}` ends a session; `{"turn": "<url>"}` sets the TURN URL;
+/// `{"video": {…}}` sets the two programs of the video contributors.
 ///
 /// Why: the Tap host has no DELETE method, so the end of a WHIP / WHEP session is a POST.
 pub(crate) fn post(body: &Map<String, Value>) -> Result<Value, String> {
@@ -119,6 +143,9 @@ pub(crate) fn post(body: &Map<String, Value>) -> Result<Value, String> {
         if !state::close(id) {
             return Err(format!("no session {id}"));
         }
+    }
+    if let Some(video_settings) = body.get("video") {
+        video::set(video_settings)?;
     }
     if let Some(turn_url) = body.get("turn") {
         let turn_url = turn_url.as_str().ok_or("turn: a text")?.trim();

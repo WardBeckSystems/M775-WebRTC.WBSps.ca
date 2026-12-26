@@ -12,6 +12,8 @@ publish = false
 # Opus by libopus (built from its source by the crate, no system library), FEC and PLC (XTM.WBSps.ca#91 decision).
 opus-codec = "0.2"
 serde_json = { version = "1", features = ["preserve_order"] }
+# HTTP (HyperText Transfer Protocol) to MediaMTX and mxl-srt-gateway on the plant network (XTM.WBSps.ca#276).
+ureq = { version = "2", default-features = false }
 # WebRTC sans-IO; the pure-Rust crypto, so that Windows and macOS build with no OpenSSL (XTM.WBSps.ca#91).
 str0m = { version = "0.26", default-features = false, features = ["rust-crypto"] }
 wbs-log = { git = "https://github.com/WardBeckSystems/Ward-Beck-Module-Core", tag = "v1.0.0" }
