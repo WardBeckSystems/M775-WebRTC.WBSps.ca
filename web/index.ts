@@ -25,6 +25,9 @@ import { dotName, twoLines } from '../../src/views/xtm/lib/dot-name';
 import { Pod22Rack8 } from '../../src/meters/pod22';
 import { webrtc, flowName, isComsSlot, type RtcSession, type Leg } from './webrtc';
 import './webrtc.css';
+import { cameraOn, sendCamera, stopCamera } from './contributor';
+import { openDotKeyboard } from '../../src/views/xtm/lib/dot-keyboard';
+import { tapBase } from '../../src/core/tap-base';
 import { escapeMarkup } from '../../src/core/escape-markup';
 
 /** The width of each dot-matrix screen, in characters. Why: all screens on the module have the same width. */
@@ -93,6 +96,23 @@ function outHtml(session: RtcSession): string {
   </section>`;
 }
 
+/** Gives the module of a video contributor. Why: it has a picture as well: its lamp and its flow. */
+function videoHtml(session: RtcSession): string {
+  return `<section class="wbs-mod ir-mod rtc-mod rtc-video" data-rtc="${session.id}" aria-label="WebRTC video contributor ${escapeMarkup(session.name)}">
+    ${TOP(RECEIVER_MODEL)}
+    <div class="wbs-mod-grp" data-title="PEER">${dotName(session.name.toUpperCase(), SCREEN_COLUMNS, '', 'yellow')}</div>
+    <div class="wbs-mod-grp" data-title="VIDEO" title="${escapeMarkup(session.error || (session.live ? 'picture and sound come' : 'waiting for the gateway'))}"><i class="rtc-lamp ${session.live ? 'lit' : 'bad'}"></i></div>
+    <div class="wbs-mod-grp" data-title="PICTURE" title="${escapeMarkup(`${session.video_flow ?? ''}: the MXL video flow the gateway writes`)}">${two(session.video_flow ? 'MXL VIDEO' : '', session.live ? 'green' : 'red')}</div>
+    <div class="wbs-mod-grp" data-title="SOUND" title="${escapeMarkup(`${session.flow}: the MXL audio flow the gateway writes`)}">${two(session.flow ? 'MXL AUDIO' : '', session.live ? 'green' : 'red')}</div>
+    ${closeKey(true)}
+    <div class="wbs-mod-does">VIDEO IN</div>
+  </section>`;
+}
+
+/** The key that sends this browser's camera; it is lit while it does. */
+const cameraKey = (): string =>
+  `<div class="wbs-mod-grp"><button type="button" class="wbs-key${cameraOn() ? ' active' : ''}" aria-pressed="${cameraOn()}" data-rtc-camera title="Send the camera and microphone of this browser as a video contributor">CAMERA</button></div>`;
+
 /** Gives the idle module shown when there is no session. Why: the rack is never empty; it says how to connect. */
 function idleHtml(): string {
   const tip = webrtc.online ? `A peer connects with WHIP: POST /api/webrtc/whip/<peer> (the SDP offer). A player with WHEP: POST /api/webrtc/whep/<flow>.` : 'The Tap does not answer';
@@ -102,6 +122,7 @@ function idleHtml(): string {
     <div class="wbs-mod-grp"><i class="rtc-lamp"></i></div>
     <div class="wbs-mod-grp rtc-meter">${bars(0)}</div>
     <div class="wbs-mod-grp" data-title="OUT">${two('', 'red')}</div>
+    ${cameraKey()}
     ${closeKey(false)}
     <div class="wbs-mod-does">WEB RTC IN</div>
   </section>`;
@@ -131,7 +152,7 @@ export class WebRtcView {
   /** Draws all modules again and makes their meters. Why: a session came, went, or changed its state. */
   private render(): void {
     const sessionList = webrtc.reply.sessions;
-    const mods = sessionList.length ? [...sessionList.filter((session) => session.kind === 'whip').map(inHtml), ...sessionList.filter((session) => session.kind === 'whep').map(outHtml)].join('') : idleHtml();
+    const mods = sessionList.length ? [...sessionList.filter((session) => session.kind === 'whip').map(inHtml), ...sessionList.filter((session) => session.kind === 'video').map(videoHtml), ...sessionList.filter((session) => session.kind === 'whep').map(outHtml)].join('') : idleHtml();
     this.element.innerHTML = `<div class="wbs-bay ir-bay rtc-bay">${mods}</div>`;
     this.meters = new Map([...this.element.querySelectorAll<HTMLElement>('[data-rtc-bars]')].map((barsElement) => [+barsElement.dataset.rtcBars!, new Pod22Rack8(barsElement, 2, true)]));
     this.levels();
@@ -146,8 +167,16 @@ export class WebRtcView {
   /** Handles a click on CLOSE. Why: one listener on the rack serves all modules, also after each new drawing. */
   private click(clickEvent: Event): void {
     const target = clickEvent.target as HTMLElement;
+    if (target.closest('[data-rtc-camera]')) { this.camera(); return; }
     const moduleElement = target.closest<HTMLElement>('[data-rtc]');
     if (moduleElement && target.closest('[data-rtc-close]')) webrtc.close(+moduleElement.dataset.rtc!);
+  }
+
+  /** CAMERA: asks the contributor's name and sends this browser's picture and sound; a second push ends it. */
+  private camera(): void {
+    if (cameraOn()) { stopCamera(); this.render(); return; }
+    if (!webrtc.online) return;
+    openDotKeyboard({ title: 'CONTRIBUTOR', value: 'guest1', max: 24, done: (name) => void sendCamera(name.toLowerCase(), tapBase()).then(() => this.render(), (error: unknown) => window.alert(`CAMERA: ${error instanceof Error ? error.message : String(error)}`)) });
   }
 
   /** Gives the API (Application Programming Interface) call of the control under the pointer. Why: the API hover shows the GET and POST of each control. */

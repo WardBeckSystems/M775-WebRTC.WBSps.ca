@@ -79,3 +79,10 @@ A clone of this repository is enough: the shared crates come from git. On Linux,
 ```sh
 cargo test --locked --manifest-path rust/Cargo.toml
 ```
+
+## Video contributor (XTM#276)
+
+- `cargo test -p wbs-webrtc` (stand-ins for MediaMTX and the gateway).
+- With MediaMTX and mxl-srt-gateway running, the gateway's output domain inside an own folder of /dev/shm:
+  `node test/video-contributor-chrome.mjs --tap-bin <Tap>/target/debug/ward-beck-audio-tap --domain-base /dev/shm/x --mediamtx http://127.0.0.1:8889 --mediamtx-srt <host as the gateway reaches it>:8890 --gateway http://127.0.0.1:8120`
+- By hand (not done): a real camera and microphone on a second computer; the lip-sync by eye; CLOSE; unplug the network.

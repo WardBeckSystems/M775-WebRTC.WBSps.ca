@@ -10,11 +10,23 @@ use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Instant;
 use wbs_rackio::lock;
 
+/// Video: a browser sends picture and sound through the outside gateway (video.rs). Else
 /// WHIP (a peer sends to the Tap) or WHEP (WebRTC-HTTP Egress Protocol) (the Tap sends to a peer). Why: the face and the API name each session.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum Kind {
     Whip,
     Whep,
+    Video,
+}
+
+impl Kind {
+    fn name(self) -> &'static str {
+        match self {
+            Kind::Whip => "whip",
+            Kind::Whep => "whep",
+            Kind::Video => "video",
+        }
+    }
 }
 
 /// One session, as GET /api/webrtc gives it. Why: the `WEB RTC` face draws one module from it.
@@ -35,6 +47,9 @@ pub(crate) struct Session {
     pub(crate) peak: Vec<f32>,
     pub(crate) error: String,
     pub(crate) stop: Arc<AtomicBool>,
+    /// Video only: the flows that the gateway writes.
+    pub(crate) video_flow: String,
+    pub(crate) audio_flow: String,
 }
 
 /// All sessions and the settings. Why: one lock for the list.
@@ -56,8 +71,8 @@ fn shared_state() -> &'static Mutex<State> {
 /// Why: a turret that connects again must not leave its old session to write the same flow.
 pub(crate) fn add(kind: Kind, name: &str) -> (u64, Arc<AtomicBool>) {
     let mut state = lock(shared_state());
-    if kind == Kind::Whip {
-        for session in state.sessions.iter().filter(|session| session.kind == Kind::Whip && session.name == name) {
+    if kind != Kind::Whep {
+        for session in state.sessions.iter().filter(|session| session.kind == kind && session.name == name) {
             session.stop.store(true, Ordering::Release);
         }
     }
@@ -80,8 +95,15 @@ pub(crate) fn add(kind: Kind, name: &str) -> (u64, Arc<AtomicBool>) {
         peak: Vec::new(),
         error: String::new(),
         stop: stop.clone(),
+        video_flow: String::new(),
+        audio_flow: String::new(),
     });
     (id, stop)
+}
+
+/// Tells if a video session of `peer` newer than `id` is in the list. Why: it then keeps the gateway's channel.
+pub(crate) fn newer_video(peer: &str, id: u64) -> bool {
+    lock(shared_state()).sessions.iter().any(|session| session.kind == Kind::Video && session.name == peer && session.id > id)
 }
 
 /// Removes a session from the list. Why: its thread calls this when it ends.
@@ -132,13 +154,19 @@ pub(crate) fn status() -> Value {
             let age = session.last_packet.map(|last_packet_time| now.duration_since(last_packet_time).as_secs_f64());
             json!({
                 "id": session.id,
-                "kind": if session.kind == Kind::Whip { "whip" } else { "whep" },
+                "kind": session.kind.name(),
                 "name": session.name,
-                "flow": if session.kind == Kind::Whip { crate::flow_id(&session.name) } else { session.name.clone() },
+                "flow": match session.kind {
+                    Kind::Whip => crate::flow_id(&session.name),
+                    Kind::Whep => session.name.clone(),
+                    Kind::Video => session.audio_flow.clone(),
+                },
+                "video_flow": session.video_flow,
                 "up_s": now.duration_since(session.started).as_secs(),
                 "connected": session.connected,
                 // Audio in the last 100 milliseconds: the face's lamp is green.
-                "live": session.connected && age.is_some_and(|age_seconds| age_seconds < 0.1),
+                // A video contributor: the gateway was running at the last look.
+                "live": session.connected && age.is_some_and(|age_seconds| age_seconds < if session.kind == Kind::Video { 1.5 } else { 0.1 }),
                 "age_s": age.map_or(-1.0, |age_seconds| (age_seconds * 1000.0).round() / 1000.0),
                 "packets": session.packets,
                 "rtt_ms": session.round_trip_milliseconds,
@@ -151,7 +179,7 @@ pub(crate) fn status() -> Value {
             })
         })
         .collect();
-    json!({ "host": wbs_net::wbs_host_ip(), "turn": state.turn, "max": crate::MAXIMUM_SESSIONS, "sessions": sessions })
+    json!({ "host": wbs_net::wbs_host_ip(), "video": crate::video::settings_json(), "turn": state.turn, "max": crate::MAXIMUM_SESSIONS, "sessions": sessions })
 }
 
 /// Gives one device for each session: `webrtc-in-<id>` (a sender, M775) or `webrtc-out-<id>` (a player, M775T).
@@ -162,14 +190,18 @@ pub(crate) fn devices() -> Vec<wbs_plugin::Device> {
     state.sessions
         .iter()
         .map(|session| {
-            let whip = session.kind == Kind::Whip;
+            let (direction, shown, kind, writes, reads) = match session.kind {
+                Kind::Whip => ("in", "IN", "webrtc-receiver", vec![crate::flow_id(&session.name)], vec![]),
+                Kind::Whep => ("out", "OUT", "webrtc-sender", vec![], vec![session.name.clone()]),
+                Kind::Video => ("video", "VIDEO", "webrtc-receiver", [&session.video_flow, &session.audio_flow].into_iter().filter(|flow| !flow.is_empty()).cloned().collect(), vec![]),
+            };
             wbs_plugin::Device {
-                id: format!("webrtc-{}-{}", if whip { "in" } else { "out" }, session.id),
-                label: format!("WEB RTC {} {}", if whip { "IN" } else { "OUT" }, session.name.to_uppercase()),
-                kind: if whip { "webrtc-receiver" } else { "webrtc-sender" }.into(),
+                id: format!("webrtc-{direction}-{}", session.id),
+                label: format!("WEB RTC {shown} {}", session.name.to_uppercase()),
+                kind: kind.into(),
                 on: session.connected,
-                writes: if whip { vec![crate::flow_id(&session.name)] } else { vec![] },
-                reads: if whip { vec![] } else { vec![session.name.clone()] },
+                writes,
+                reads,
                 endpoints: vec!["/api/webrtc".into()],
                 extra: json!({ "session": session.id }),
             }

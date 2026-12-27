@@ -26,6 +26,9 @@ impl Plugin for WebRtcPlugin {
         if path == "/api/webrtc" {
             return Some(loads_obj(body).and_then(|body_object| crate::post(&body_object)).map(|reply_value| json_reply(&reply_value)));
         }
+        if let Some(peer) = path.strip_prefix("/api/webrtc/video/whip/") {
+            return Some(crate::video_whip(peer, body));
+        }
         if let Some(peer) = path.strip_prefix("/api/webrtc/whip/") {
             return Some(crate::whip(peer, body));
         }

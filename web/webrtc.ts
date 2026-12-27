@@ -16,12 +16,14 @@ const DAEMON = tapBase();
 /** One session, as GET /api/webrtc gives it in `.sessions`. Why: the face draws one module from it. */
 export interface RtcSession {
   id: number;
-  /** whip: a peer sends to the Tap; whep: the Tap sends a flow to a peer. */
-  kind: 'whip' | 'whep';
+  /** whip: a peer sends to the Tap; whep: the Tap sends a flow to a peer; video: a browser's picture and sound. */
+  kind: 'whip' | 'whep' | 'video';
   /** WHIP: the peer name (stn1); WHEP: the flow that it sends. */
   name: string;
   /** WHIP: the flow it writes (wbs-webrtc-<peer>); WHEP: the flow it reads. */
   flow: string;
+  /** Video only: the picture's flow. */
+  video_flow?: string;
   up_s: number; connected: boolean;
   /** Audio in the last 100 milliseconds. */
   live: boolean;
@@ -29,7 +31,7 @@ export interface RtcSession {
   buffer_ms: number; slips: number; concealed: number; dbfs: number[]; error: string;
 }
 /** The whole reply of GET /api/webrtc. Why: the face reads all its values from this one object. */
-export interface WebRtc { host: string; turn: string; max: number; sessions: RtcSession[] }
+export interface WebRtc { host: string; turn: string; max: number; sessions: RtcSession[]; video?: { ready: boolean } }
 /** The leg that a COMS endpoint hears: A (PCM (Pulse-Code Modulation)), B (this WebRTC backup), DEAD (both stale). */
 export type Leg = 'A' | 'B' | 'DEAD';
 

@@ -112,8 +112,30 @@ curl -s localhost:8467/api/matrix -d '{"xp": [1, 2], "on": true}'
 The patch stays when a contributor connects again, and after a restart of the Tap. The matrix preset `mixminus` does
 step 3 for all sixteen at one time, but it replaces every crosspoint of the matrix.
 
-These modules carry sound only. Video from a browser is not built
-([XTM.WBSps.ca#276](https://github.com/WardBeckSystems/XTM.WBSps.ca/issues/276)).
+## Picture and sound from a browser
+
+A video contributor ([XTM.WBSps.ca#276](https://github.com/WardBeckSystems/XTM.WBSps.ca/issues/276)) comes through two
+outside programs, run beside the Tap: [MediaMTX](https://mediamtx.org) takes the browser's WHIP and serves it over SRT
+(Secure Reliable Transport), and [mxl-srt-gateway](https://github.com/LeeO86/mxl-srt-gateway) calls it and writes MXL
+(Media eXchange Layer) video and audio flows. Tried with MediaMTX 1.23.0 and mxl-srt-gateway 1.5.6.
+
+```
+browser ──WHIP (media)──> MediaMTX ──SRT──> mxl-srt-gateway ──> MXL flows ──> Tap
+browser ──offer──> Tap ──offer──> MediaMTX          (the Tap also makes the gateway's channel)
+```
+
+1. Run MediaMTX with `webrtc: yes`, `srt: yes` and `webrtcAdditionalHosts` set to the address that browsers reach.
+2. Run the gateway with its output domain (`MXL_OUTPUT_DOMAIN_DIR`) inside the Tap's shared memory folder, so that
+   the Tap sees its flows. Give it room: one 720p contributor took several gigabytes of memory.
+3. Tell the Tap where they are (there is no default):
+   `curl -s localhost:8467/api/webrtc -d '{"video": {"mediamtx": "http://127.0.0.1:8889", "mediamtx_srt": "127.0.0.1:8890", "gateway": "http://127.0.0.1:8120"}}'`
+   (`width`, `height`, `rate` set the picture the gateway writes: 1280, 720, "30").
+4. The contributor sends H.264 and Opus by WHIP to `POST /api/webrtc/video/whip/<peer>`: the **CAMERA** key of the
+   face does this for the browser it runs in.
+
+The face shows the contributor with its VIDEO lamp. CLOSE, or 8 seconds with no picture (the browser went), releases
+the gateway's channel and the MediaMTX session. The return is the recipe above, with the contributor's audio flow (the
+`flow` of its session in `GET /api/webrtc`) on the matrix input; a return picture is the XTM's MONITOR OUT (X756).
 
 ## Ins and outs
 
@@ -150,6 +172,8 @@ The Tap answers on `http://localhost:8467`. The answers below are from a Tap wit
 | `GET /api/webrtc` | | `{host, turn, max, sessions: [{id, kind, name, flow, up_s, connected, live, age_s, packets, rtt_ms, loss, buffer_ms, slips, concealed, dbfs, error}]}` |
 | `POST /api/webrtc/whip/<peer>` | The SDP (Session Description Protocol) offer (`application/sdp`), sendonly audio | 201, the SDP answer, `Location: /api/webrtc/session/<id>`. The peer's audio goes to `wbs-webrtc-<peer>`. A new WHIP of the same peer ends the old session. |
 | `POST /api/webrtc/whep/<flow>` | The SDP offer, recvonly audio | 201, the SDP answer. The flow (48 kHz; mono goes to both channels, a wider flow gives its first two) is sent as Opus. Refused (409) when the install profile allows no transmission. |
+| `POST /api/webrtc/video/whip/<peer>` | The SDP offer with H.264 video | 201, MediaMTX's SDP answer. 409 until the three addresses are set, 502 when a program does not answer. |
+| `POST /api/webrtc` | `{"video": {"mediamtx", "mediamtx_srt", "gateway", "width", "height", "rate"}}` | Sets the programs of the video contributors. |
 | `POST /api/webrtc` | `{"close": <id>}` | Ends the session. The Tap host has no DELETE, so this replaces WHIP's DELETE. |
 | `POST /api/webrtc` | `{"turn": "turn:host:3478"}` | Sets the TURN URL that the pages use (empty: LAN only). |
 
@@ -326,6 +350,9 @@ To deploy:
 | `rust/src/ingest.rs` | WHIP in: Opus decode, loss concealment (FEC, PLC), the paced write into `wbs-webrtc-<peer>` |
 | `rust/src/egress.rs` | WHEP out: the flow's reader, the Opus encoder, the RTP time |
 | `rust/src/fifo.rs` | The jitter buffer between the network and the ring |
+| `rust/src/video.rs` | A browser's picture and sound through MediaMTX and mxl-srt-gateway |
+| `web/contributor.ts` | This browser's camera and microphone to the Tap |
+| `test/video-contributor-chrome.mjs` | The video contributor end to end, with the two programs |
 | `rust/src/state.rs` | The session list and the TURN URL (GET /api/webrtc) |
 | `rust/src/plugin.rs` | The host contract: the routes, the devices, the parameter `webrtc/turn` |
 | `rust/examples/use_it.rs` | How to read the state and the flow names from your own code |
