@@ -49,6 +49,13 @@ fn host_ip() -> IpAddr {
     wbs_net::wbs_host_ip().parse().unwrap_or(IpAddr::V4(Ipv4Addr::LOCALHOST))
 }
 
+/// Tells if a datagram from `source` is read: in the profile Local only, only what this computer sends (`own` is the
+/// address of the socket). Why: the socket is on the host address, for the browser, and Local only hears no other
+/// computer (Ward-Beck-Audio-Tap#115).
+fn heard(source: IpAddr, own: IpAddr, loopback_only: bool) -> bool {
+    !loopback_only || source == own || source.is_loopback()
+}
+
 /// Makes a connection from a browser's SDP offer: a UDP socket on the host address, Opus only, and the SDP answer.
 ///
 /// Why: WHIP and WHEP answer the offer in the POST's reply. The offer's direction gives ours (sendonly → we
@@ -137,6 +144,7 @@ pub(crate) fn run(id: u64, mut rtc: Rtc, socket: &UdpSocket, mut media: Box<dyn 
         }
         let _ = socket.set_read_timeout(Some(wait));
         let input = match socket.recv_from(&mut receive_buffer) {
+            Ok((_, source)) if !heard(source.ip(), local.ip(), wbs_common::profile::gates().loopback_only) => continue,
             Ok((byte_count, source)) => match receive_buffer[..byte_count].try_into() {
                 Ok(contents) => Input::Receive(Instant::now(), Receive { proto: Protocol::Udp, source, destination: local, contents }),
                 Err(_) => continue, // Not STUN, DTLS or RTP (Real-time Transport Protocol): ignore it.
@@ -183,6 +191,16 @@ mod tests {
         let mid = api.add_media(MediaKind::Audio, direction, None, None, None);
         let (offer, pending) = api.apply().expect("an offer");
         (rtc, pending, offer.to_sdp_string(), mid)
+    }
+
+    #[test]
+    fn local_only_hears_this_computer_only() {
+        let own: IpAddr = "192.0.2.10".parse().unwrap();
+        let other: IpAddr = "192.0.2.99".parse().unwrap();
+        assert!(!heard(other, own, true));
+        assert!(heard(own, own, true));
+        assert!(heard(IpAddr::V4(Ipv4Addr::LOCALHOST), own, true));
+        assert!(heard(other, own, false));
     }
 
     #[test]
