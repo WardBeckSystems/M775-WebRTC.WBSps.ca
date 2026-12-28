@@ -1,0 +1,238 @@
+{
+ "format": 1,
+ "devices": [
+  {
+   "device": "M775",
+   "title": "Web RTC In",
+   "plugin": "webrtc",
+   "source": [
+    "rust/src/session.rs",
+    "rust/src/ingest.rs",
+    "rust/src/egress.rs",
+    "rust/src/fifo.rs",
+    "rust/src/video.rs",
+    "rust/src/lib.rs",
+    "rust/src/plugin.rs",
+    "web/backup-leg.ts",
+    "web/contributor.ts"
+   ],
+   "blocks": [
+    {
+     "id": "turn",
+     "label": "TURN URL",
+     "role": "control",
+     "does": "given to the panel page before it connects (TURN, Traversal Using Relays around NAT); empty is local network only",
+     "parameters": [
+      "webrtc/turn"
+     ]
+    },
+    {
+     "id": "mic",
+     "label": "PEER MICROPHONE",
+     "role": "input",
+     "does": "a panel page's backup leg: stereo Opus at 128 kbit/s, inband FEC (forward error correction), no browser processing"
+    },
+    {
+     "id": "session",
+     "label": "WHIP SESSION",
+     "role": "processor",
+     "does": "WHIP (WebRTC-HTTP Ingestion Protocol): ICE, DTLS and RTP over one UDP port; no connection in 15 s ends it"
+    },
+    {
+     "id": "decoder",
+     "label": "OPUS DECODER",
+     "role": "processor",
+     "does": "48 kHz stereo; a gap (at most 1 s) is filled by FEC and concealment"
+    },
+    {
+     "id": "peak",
+     "label": "PEAK METER",
+     "role": "meter",
+     "does": "peak of each channel"
+    },
+    {
+     "id": "buffer",
+     "label": "JITTER BUFFER",
+     "role": "delay",
+     "does": "one packet plus 30 ms; cut back when 100 ms over; silence after an underrun until full again"
+    },
+    {
+     "id": "writer",
+     "label": "CLOCKED WRITER",
+     "role": "processor",
+     "does": "blocks of at least 5 ms on the media clock; stops 60 ms after the last packet"
+    },
+    {
+     "id": "flow",
+     "label": "PEER FLOW",
+     "role": "output",
+     "does": "wbs-webrtc-<peer>, 2 channels at 48 kHz"
+    },
+    {
+     "id": "camera",
+     "label": "CAMERA AND MIC",
+     "role": "input",
+     "does": "a contributing browser: 1280 x 720, 30 frames a second asked; the offer must have H.264"
+    },
+    {
+     "id": "relay",
+     "label": "OFFER RELAY",
+     "role": "control",
+     "does": "the Tap makes the gateway channel and passes the browser's offer to MediaMTX (a media server)"
+    },
+    {
+     "id": "mediamtx",
+     "label": "MEDIAMTX",
+     "role": "processor",
+     "does": "takes the WHIP media; the gateway reads it by SRT (Secure Reliable Transport), 120 ms latency"
+    },
+    {
+     "id": "gateway",
+     "label": "GATEWAY",
+     "role": "processor",
+     "does": "makes the flows at the set size and rate (default 1280 x 720, 30); watched every 500 ms"
+    },
+    {
+     "id": "media",
+     "label": "MXL FLOWS",
+     "role": "output",
+     "does": "a video flow and an audio flow, named by the gateway"
+    }
+   ],
+   "connections": [
+    [
+     "turn",
+     "mic",
+     "control"
+    ],
+    [
+     "mic",
+     "session"
+    ],
+    [
+     "session",
+     "decoder"
+    ],
+    [
+     "decoder",
+     "buffer"
+    ],
+    [
+     "buffer",
+     "writer"
+    ],
+    [
+     "writer",
+     "flow"
+    ],
+    [
+     "decoder",
+     "peak"
+    ],
+    [
+     "camera",
+     "mediamtx"
+    ],
+    [
+     "mediamtx",
+     "gateway"
+    ],
+    [
+     "gateway",
+     "media"
+    ],
+    [
+     "camera",
+     "relay",
+     "control"
+    ],
+    [
+     "relay",
+     "mediamtx",
+     "control"
+    ],
+    [
+     "relay",
+     "gateway",
+     "control"
+    ]
+   ]
+  },
+  {
+   "device": "M775T",
+   "title": "Web RTC Out",
+   "plugin": "webrtc",
+   "source": [
+    "rust/src/session.rs",
+    "rust/src/ingest.rs",
+    "rust/src/egress.rs",
+    "rust/src/fifo.rs",
+    "rust/src/video.rs",
+    "rust/src/lib.rs",
+    "rust/src/plugin.rs",
+    "web/backup-leg.ts",
+    "web/contributor.ts"
+   ],
+   "blocks": [
+    {
+     "id": "source",
+     "label": "SOURCE FLOW",
+     "role": "input",
+     "does": "the flow in the WHEP address, 48 kHz only"
+    },
+    {
+     "id": "stereo",
+     "label": "STEREO PICK",
+     "role": "processor",
+     "does": "channels 1 and 2; a mono flow goes to both"
+    },
+    {
+     "id": "peak",
+     "label": "PEAK METER",
+     "role": "meter",
+     "does": "peak of the two channels"
+    },
+    {
+     "id": "encoder",
+     "label": "OPUS ENCODER",
+     "role": "processor",
+     "does": "20 ms frames, 128 kbit/s, inband FEC (forward error correction) for 10 percent loss"
+    },
+    {
+     "id": "session",
+     "label": "WHEP SESSION",
+     "role": "processor",
+     "does": "WHEP (WebRTC-HTTP Egress Protocol): ICE, DTLS and RTP; nothing is sent until connected"
+    },
+    {
+     "id": "player",
+     "label": "WEBRTC PLAYER",
+     "role": "output",
+     "does": "the remote browser or player"
+    }
+   ],
+   "connections": [
+    [
+     "source",
+     "stereo"
+    ],
+    [
+     "stereo",
+     "encoder"
+    ],
+    [
+     "encoder",
+     "session"
+    ],
+    [
+     "session",
+     "player"
+    ],
+    [
+     "stereo",
+     "peak"
+    ]
+   ]
+  }
+ ]
+}

@@ -32,12 +32,223 @@
       "resources": [
         "ResourceList",
         "DeviceInfo",
-        "State"
+        "State",
+        "X-Blocks"
       ],
       "parameters": [
         {
           "path": "webrtc/turn",
           "kind": "text"
+        }
+      ],
+      "blocks": [
+        {
+          "name": "M775/turn",
+          "label": "TURN URL",
+          "role": "control",
+          "parameters": [
+            "webrtc/turn"
+          ]
+        },
+        {
+          "name": "M775/mic",
+          "label": "PEER MICROPHONE",
+          "role": "input",
+          "parameters": []
+        },
+        {
+          "name": "M775/session",
+          "label": "WHIP SESSION",
+          "role": "processor",
+          "parameters": []
+        },
+        {
+          "name": "M775/decoder",
+          "label": "OPUS DECODER",
+          "role": "processor",
+          "parameters": []
+        },
+        {
+          "name": "M775/peak",
+          "label": "PEAK METER",
+          "role": "meter",
+          "parameters": []
+        },
+        {
+          "name": "M775/buffer",
+          "label": "JITTER BUFFER",
+          "role": "delay",
+          "parameters": []
+        },
+        {
+          "name": "M775/writer",
+          "label": "CLOCKED WRITER",
+          "role": "processor",
+          "parameters": []
+        },
+        {
+          "name": "M775/flow",
+          "label": "PEER FLOW",
+          "role": "output",
+          "parameters": []
+        },
+        {
+          "name": "M775/camera",
+          "label": "CAMERA AND MIC",
+          "role": "input",
+          "parameters": []
+        },
+        {
+          "name": "M775/relay",
+          "label": "OFFER RELAY",
+          "role": "control",
+          "parameters": []
+        },
+        {
+          "name": "M775/mediamtx",
+          "label": "MEDIAMTX",
+          "role": "processor",
+          "parameters": []
+        },
+        {
+          "name": "M775/gateway",
+          "label": "GATEWAY",
+          "role": "processor",
+          "parameters": []
+        },
+        {
+          "name": "M775/media",
+          "label": "MXL FLOWS",
+          "role": "output",
+          "parameters": []
+        },
+        {
+          "name": "M775T/source",
+          "label": "SOURCE FLOW",
+          "role": "input",
+          "parameters": []
+        },
+        {
+          "name": "M775T/stereo",
+          "label": "STEREO PICK",
+          "role": "processor",
+          "parameters": []
+        },
+        {
+          "name": "M775T/peak",
+          "label": "PEAK METER",
+          "role": "meter",
+          "parameters": []
+        },
+        {
+          "name": "M775T/encoder",
+          "label": "OPUS ENCODER",
+          "role": "processor",
+          "parameters": []
+        },
+        {
+          "name": "M775T/session",
+          "label": "WHEP SESSION",
+          "role": "processor",
+          "parameters": []
+        },
+        {
+          "name": "M775T/player",
+          "label": "WEBRTC PLAYER",
+          "role": "output",
+          "parameters": []
+        }
+      ],
+      "connections": [
+        {
+          "source": "M775/turn",
+          "destination": "M775/mic",
+          "control": true
+        },
+        {
+          "source": "M775/mic",
+          "destination": "M775/session",
+          "control": false
+        },
+        {
+          "source": "M775/session",
+          "destination": "M775/decoder",
+          "control": false
+        },
+        {
+          "source": "M775/decoder",
+          "destination": "M775/buffer",
+          "control": false
+        },
+        {
+          "source": "M775/buffer",
+          "destination": "M775/writer",
+          "control": false
+        },
+        {
+          "source": "M775/writer",
+          "destination": "M775/flow",
+          "control": false
+        },
+        {
+          "source": "M775/decoder",
+          "destination": "M775/peak",
+          "control": false
+        },
+        {
+          "source": "M775/camera",
+          "destination": "M775/mediamtx",
+          "control": false
+        },
+        {
+          "source": "M775/mediamtx",
+          "destination": "M775/gateway",
+          "control": false
+        },
+        {
+          "source": "M775/gateway",
+          "destination": "M775/media",
+          "control": false
+        },
+        {
+          "source": "M775/camera",
+          "destination": "M775/relay",
+          "control": true
+        },
+        {
+          "source": "M775/relay",
+          "destination": "M775/mediamtx",
+          "control": true
+        },
+        {
+          "source": "M775/relay",
+          "destination": "M775/gateway",
+          "control": true
+        },
+        {
+          "source": "M775T/source",
+          "destination": "M775T/stereo",
+          "control": false
+        },
+        {
+          "source": "M775T/stereo",
+          "destination": "M775T/encoder",
+          "control": false
+        },
+        {
+          "source": "M775T/encoder",
+          "destination": "M775T/session",
+          "control": false
+        },
+        {
+          "source": "M775T/session",
+          "destination": "M775T/player",
+          "control": false
+        },
+        {
+          "source": "M775T/stereo",
+          "destination": "M775T/peak",
+          "control": false
         }
       ]
     }

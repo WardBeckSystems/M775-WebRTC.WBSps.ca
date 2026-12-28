@@ -1,5 +1,61 @@
 # WEB RTC
 
+<!-- made:blocks -->
+## Block diagrams
+
+Solid lines: audio or data. Dotted lines: side chain or control. What each block does: [BLOCKS.md](BLOCKS.md).
+
+### M775 Web RTC In
+
+```mermaid
+flowchart LR
+    M775__turn[["TURN URL"]]
+    M775__mic(["PEER MICROPHONE"])
+    M775__session["WHIP SESSION"]
+    M775__decoder["OPUS DECODER"]
+    M775__peak>"PEAK METER"]
+    M775__buffer["JITTER BUFFER"]
+    M775__writer["CLOCKED WRITER"]
+    M775__flow(["PEER FLOW"])
+    M775__camera(["CAMERA AND MIC"])
+    M775__relay[["OFFER RELAY"]]
+    M775__mediamtx["MEDIAMTX"]
+    M775__gateway["GATEWAY"]
+    M775__media(["MXL FLOWS"])
+    M775__turn -.-> M775__mic
+    M775__mic --> M775__session
+    M775__session --> M775__decoder
+    M775__decoder --> M775__buffer
+    M775__buffer --> M775__writer
+    M775__writer --> M775__flow
+    M775__decoder --> M775__peak
+    M775__camera --> M775__mediamtx
+    M775__mediamtx --> M775__gateway
+    M775__gateway --> M775__media
+    M775__camera -.-> M775__relay
+    M775__relay -.-> M775__mediamtx
+    M775__relay -.-> M775__gateway
+```
+
+### M775T Web RTC Out
+
+```mermaid
+flowchart LR
+    M775T__source(["SOURCE FLOW"])
+    M775T__stereo["STEREO PICK"]
+    M775T__peak>"PEAK METER"]
+    M775T__encoder["OPUS ENCODER"]
+    M775T__session["WHEP SESSION"]
+    M775T__player(["WEBRTC PLAYER"])
+    M775T__source --> M775T__stereo
+    M775T__stereo --> M775T__encoder
+    M775T__encoder --> M775T__session
+    M775T__session --> M775T__player
+    M775T__stereo --> M775T__peak
+```
+
+<!-- /made:blocks -->
+
 <!-- made:top -->
 | Module | What it does | Live module | Archive document | Core code |
 |---|---|---|---|---|
