@@ -11,7 +11,7 @@
  * a headless Chrome with a fake microphone, a fresh profile and no fixed debug port.
  *
  * Usage (from the XTM (Ward-Beck XTM console) root, which has the bundler):
- *   node WebRTC.WBSps.ca/test/backup-leg-chrome.mjs --tap-bin ../Ward-Beck-Audio-Tap/target/release/ward-beck-audio-tap
+ *   node SUB MODULE - WebRTC.WBSps.ca/test/backup-leg-chrome.mjs --tap-bin ../Ward-Beck-Audio-Tap/target/release/ward-beck-audio-tap
  * Passes when the Tap lists a WHIP session `stn1` writing `wbs-webrtc-stn1` with at least 50 Opus frames, live.
  */
 import { spawn, execFileSync } from 'node:child_process';
