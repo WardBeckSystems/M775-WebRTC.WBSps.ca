@@ -79,6 +79,101 @@ and back to A after 2 s healthy, with a 5 ms crossfade.
 
 The XTM (Ward-Beck XTM console) shows it under **MOIP → WEB RTC**.
 
+## Manual
+
+<!-- made:manual -->
+The same manual is in the console: put the pointer on the module and press **?**.
+
+### M775 Web RTC In
+
+#### What it is for
+
+The M775 shows each person or program that sends sound to the Audio Tap through a browser. WebRTC is the standard that browsers use for live sound and pictures.
+
+#### How it works
+
+There is one module for each sender, which is called a peer. The module comes when the peer connects and goes when it leaves. When nobody is connected, one idle module stays. The sound of a peer is a flow that other modules can take. An intercom panel in a browser uses two paths: a direct path A, and path B over WebRTC as a backup.
+
+#### On the face
+
+| No. | Control | What it does |
+|---|---|---|
+| 1 | **PEER** | Shows the name of the sender. NO PEER means that nobody is connected. Hold the pointer on it for the delay and the loss. |
+| 2 | **Lamp** | Is green while sound comes in. It is red after more than 100 ms without sound. For an intercom panel, green is path A and amber is path B. |
+| 3 | **Level bars** | Show the level of the sound of the peer. |
+| 4 | **OUT** | Shows the name of the flow in green while the peer is live. SLIP counts the times that the sound came too late. |
+| 5 | **CAMERA** | Sends the camera and the microphone of this browser. Push it again to stop. |
+| 6 | **CLOSE** | Ends the session of the peer. |
+| 7 | **PICTURE and SOUND** | On the module of a peer that sends video. Show the picture format and the sound of a peer that sends video. |
+
+#### How to bring in an announcer from another room
+
+1. Open the drawer of an M7886 turret with its bottom screw.
+2. Push POP OUT.
+3. Allow the microphone in the new window.
+4. Look for the name at PEER on the M775.
+5. Pick the flow of OUT in the module that must take the voice.
+
+**Result:** The bars move when the announcer speaks.
+
+#### How to send your own camera
+
+1. Push CAMERA on the idle module.
+2. Type a name for the contributor.
+3. Allow the camera and the microphone.
+4. Look for your name at PEER.
+
+**Result:** A new module with a VIDEO lamp shows your picture and your sound.
+
+#### If something is wrong
+
+| What you see or hear | Why | What to do |
+|---|---|---|
+| PEER stays at NO PEER after POP OUT. | The browser did not get the microphone. | Open the new window and allow the microphone in the address bar. |
+| The lamp is red. | No sound came for more than 100 ms. | Check the network of the peer. Then push CLOSE and connect again. |
+| A screen shows NO TAP. | The Audio Tap does not run on this computer. | Start the Ward-Beck Audio Tap. |
+
+#### Good to know
+
+- The Tap takes 32 sessions at most.
+
+### M775T Web RTC Out
+
+#### What it is for
+
+The M775T shows each web player that takes a flow from the Audio Tap. Use it to see who listens and to end a session.
+
+#### How it works
+
+A web player connects with WHEP (WebRTC-HTTP egress protocol), a standard way to receive live sound in a browser. The address has the name of the flow at its end. The module comes when a player connects and goes when it leaves. No key on the console starts it.
+
+#### On the face
+
+| No. | Control | What it does |
+|---|---|---|
+| 1 | **INPUT** | Shows the flow that the player takes. |
+| 2 | **Lamp** | Is green while the Tap sends sound to the player. |
+| 3 | **Level bars** | Show the level of what the player gets. |
+| 4 | **CLOSE** | Ends the session of the player. |
+
+#### How to listen to a flow in a web player
+
+1. Find the name of the flow in the console.
+2. Open a web player that knows WHEP.
+3. Type localhost:8467/api/webrtc/whep/ and then the name of the flow.
+4. Start the player.
+5. Look at the lamp of the M775T.
+
+**Result:** The lamp is green and the player gives the sound that the bars show.
+
+#### If something is wrong
+
+| What you see or hear | Why | What to do |
+|---|---|---|
+| You do not see an M775T. | No player is connected. | Start the player. The module comes by itself. |
+| The player connects, but the bars do not move. | The flow is silent. | Look at the meter of the module that makes the flow. |
+<!-- /made:manual -->
+
 ## Front
 
 <!-- made:front -->
