@@ -56,9 +56,9 @@ createServer((_request, response) => { response.writeHead(200, { 'Content-Type':
 // that a live Tap keeps its own (Tap #69): the list is the Tap repository's host/tests/test-tap-ports.mjs.
 const helper = [join(dirname(bin), '../../host/tests/test-tap-ports.mjs'), join(here, '../../../host/tests/test-tap-ports.mjs')].find(existsSync);
 if (!helper) { console.log('no Ward-Beck-Audio-Tap host/tests/test-tap-ports.mjs beside the Tap binary (--tap-bin <Tap repo>/target/release/ward-beck-audio-tap)'); process.exit(2); }
-const { tapPortEnv } = await import(pathToFileURL(helper).href);
+const { tapPortEnvironment } = await import(pathToFileURL(helper).href);
 const tap = spawn('nice', ['-n', '19', bin, '--no-browser'], {
-  env: { ...process.env, ...(await tapPortEnv()), WBS_DRY_RUN: '1', WBS_PORT: String(tapPort), WBS_PANEL_PORTS: '0', WBS_NO_BROWSER: '1', WBS_IDLE_SECS: '0',
+  env: { ...process.env, ...(await tapPortEnvironment()), WBS_DRY_RUN: '1', WBS_PORT: String(tapPort), WBS_PANEL_PORTS: '0', WBS_NO_BROWSER: '1', WBS_IDLE_SECS: '0',
     WBS_SHM_BASE: join(scratchFolder, 'mxl'), WBS_LOG_FILE: join(scratchFolder, 'tap.log'), WBS_ALLOW_ORIGINS: `http://127.0.0.1:${pagePort}`, WBS_PROCESSES: 'one', WBS_MXL_IP: '127.0.0.1' },
   stdio: 'ignore',
 });

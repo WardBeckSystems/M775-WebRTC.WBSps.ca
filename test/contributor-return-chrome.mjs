@@ -145,9 +145,9 @@ createServer((request, response) => {
 // The dry-run Tap, alone, every control port on a free port of its own, so that a live Tap keeps its own.
 const helper = [join(dirname(tapBinary), '../../host/tests/test-tap-ports.mjs'), join(here, '../../../host/tests/test-tap-ports.mjs')].find(existsSync);
 if (!helper) done(2, 'no Ward-Beck-Audio-Tap host/tests/test-tap-ports.mjs beside the Tap binary (--tap-bin)');
-const { tapPortEnv } = await import(pathToFileURL(helper).href);
+const { tapPortEnvironment } = await import(pathToFileURL(helper).href);
 children.push(spawn(tapBinary, ['--no-browser'], {
-  env: { ...process.env, ...(await tapPortEnv()), WBS_DRY_RUN: '1', WBS_PORT: String(tapPort), WBS_PANEL_PORTS: '0', WBS_NO_BROWSER: '1', WBS_IDLE_SECS: '0',
+  env: { ...process.env, ...(await tapPortEnvironment()), WBS_DRY_RUN: '1', WBS_PORT: String(tapPort), WBS_PANEL_PORTS: '0', WBS_NO_BROWSER: '1', WBS_IDLE_SECS: '0',
     WBS_SHM_BASE: join(temporary, 'mxl'), WBS_LOG_FILE: join(temporary, 'tap.log'), WBS_ALLOW_ORIGINS: `http://127.0.0.1:${pagePort}`, WBS_PROCESSES: 'one', WBS_MXL_IP: '127.0.0.1' },
   stdio: 'ignore',
 }));
