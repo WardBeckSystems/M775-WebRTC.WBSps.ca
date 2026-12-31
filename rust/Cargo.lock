@@ -2365,7 +2365,7 @@ dependencies = [
 
 [[package]]
 name = "wbs-webrtc"
-version = "26.12.30"
+version = "26.12.31"
 dependencies = [
  "opus-codec",
  "serde_json",
