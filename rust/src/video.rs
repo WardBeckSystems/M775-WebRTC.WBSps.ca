@@ -179,6 +179,20 @@ fn make_channel(settings: &Settings, name: &str) -> Result<(), String> {
     agent().request(method, &address).set("Content-Type", "application/json").send_string(&document.to_string()).map(drop).map_err(|error| said("the gateway", error))
 }
 
+/// Gives the address of a session from its `Location`: always on the configured MediaMTX, whatever host it names.
+///
+/// Why: the Tap sends a DELETE there at the end of the session, and an answer must not send that to another host.
+fn resource_of(mediamtx: &str, location: &str) -> String {
+    let path = match location.split_once("://") {
+        Some((_, rest)) => rest.find('/').map_or("", |start| &rest[start..]),
+        None => location,
+    };
+    if path.is_empty() {
+        return String::new();
+    }
+    format!("{mediamtx}/{}", path.trim_start_matches('/'))
+}
+
 /// Gives the offer to MediaMTX: the answer and the address of the new session (for its end).
 fn offer_to_mediamtx(settings: &Settings, name: &str, offer: &str) -> Result<(String, String), String> {
     let address = format!("{}/{name}/whip", settings.mediamtx);
@@ -186,8 +200,7 @@ fn offer_to_mediamtx(settings: &Settings, name: &str, offer: &str) -> Result<(St
     if response.status() != 201 {
         return Err(format!("MediaMTX: {} instead of 201", response.status()));
     }
-    let location = response.header("Location").unwrap_or_default().to_string();
-    let resource = if location.starts_with("http://") || location.is_empty() { location } else { format!("{}{location}", settings.mediamtx) };
+    let resource = resource_of(&settings.mediamtx, response.header("Location").unwrap_or_default());
     Ok((response.into_string().map_err(|error| format!("MediaMTX: {error}"))?, resource))
 }
 
