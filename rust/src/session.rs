@@ -82,7 +82,7 @@ pub(crate) fn open(offer: &str) -> Result<(Rtc, UdpSocket, String), String> {
 pub(crate) fn spawn(id: u64, rtc: Rtc, socket: UdpSocket, media: Box<dyn Media>, stop: Arc<AtomicBool>) {
     let spawned = std::thread::Builder::new().name(format!("webrtc-{id}")).spawn(move || {
         let why = run(id, rtc, &socket, media, &stop);
-        wbs_log::info("webrtc", &format!("session {id} ended: {why}"));
+        wbs_log::information("webrtc", &format!("session {id} ended: {why}"));
         state::remove(id);
     });
     if spawned.is_err() {

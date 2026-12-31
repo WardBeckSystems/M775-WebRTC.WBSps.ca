@@ -5,7 +5,7 @@
 //! Why a separate file: the host contract (wbs_plugin::Plugin) is one job, apart from the sessions. Used by lib.rs
 //! (plug() is re-exported) and by the Tap host, which calls plug().
 
-use wbs_plugin::reply::loads_obj;
+use wbs_plugin::reply::loads_object;
 use wbs_plugin::{json_reply, Plugin, RouteResult};
 
 /// The `WEB RTC` plugin. Why: the host calls its methods for each request and at the start.
@@ -24,7 +24,7 @@ impl Plugin for WebRtcPlugin {
     }
     fn post(&self, path: &str, body: &str) -> Option<RouteResult> {
         if path == "/api/webrtc" {
-            return Some(loads_obj(body).and_then(|body_object| crate::post(&body_object)).map(|reply_value| json_reply(&reply_value)));
+            return Some(loads_object(body).and_then(|body_object| crate::post(&body_object)).map(|reply_value| json_reply(&reply_value)));
         }
         if let Some(peer) = path.strip_prefix("/api/webrtc/video/whip/") {
             return Some(crate::video_whip(peer, body));
@@ -90,9 +90,9 @@ fn hop_in(status: &serde_json::Value, flow: &str) -> Option<wbs_plugin::path::Ho
 /// Gives the `WEB RTC` parameters for the registry: webrtc/….
 ///
 /// Why: IS-12, the API (Application Programming Interface) card and LOGIC read and write the TURN URL (Uniform Resource Locator) through this parameter.
-pub fn params() -> Vec<wbs_plugin::params::Param> {
-    use wbs_plugin::params::Param;
-    vec![Param::text("webrtc", "webrtc/turn", "WEB RTC · TURN (empty = LAN only)").read("/api/webrtc", "/turn").write("/api/webrtc", r#"{"turn": $v}"#)]
+pub fn params() -> Vec<wbs_plugin::params::Parameter> {
+    use wbs_plugin::params::Parameter;
+    vec![Parameter::text("webrtc", "webrtc/turn", "WEB RTC · TURN (empty = LAN only)").read("/api/webrtc", "/turn").write("/api/webrtc", r#"{"turn": $v}"#)]
 }
 
 #[cfg(test)]

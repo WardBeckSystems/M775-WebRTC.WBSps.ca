@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 use str0m::format::Codec;
 use str0m::media::{Direction, Frequency, MediaTime, Mid};
 use str0m::Rtc;
-use wbs_rackio::{peaks, Reader, MAX_BLOCK};
+use wbs_rackio::{peaks, Reader, MAXIMUM_BLOCK};
 
 /// One Opus frame: 20 milliseconds at 48 kHz. Why: the frame size that all browsers take.
 const FRAME: usize = 960;
@@ -59,7 +59,7 @@ impl Egress {
             })
             .map_err(|encoder_error| state::with(id, |session| session.error = format!("the Opus encoder: {encoder_error}")))
             .ok();
-        wbs_log::info("webrtc", &format!("WHEP session {id}: {source_flow} out"));
+        wbs_log::information("webrtc", &format!("WHEP session {id}: {source_flow} out"));
         Egress {
             id,
             source_flow: source_flow.to_string(),
@@ -99,12 +99,12 @@ impl Egress {
             self.reader = None;
             return;
         };
-        let ring_length = reader.len().max(1);
+        let ring_length = reader.ring_length().max(1);
         let mut sample_count = (head + ring_length - self.cursor) % ring_length;
         // Behind by more than one block: skip to the newest block, not a burst.
-        if sample_count > MAX_BLOCK {
-            self.cursor = (head + ring_length - MAX_BLOCK) % ring_length;
-            sample_count = MAX_BLOCK;
+        if sample_count > MAXIMUM_BLOCK {
+            self.cursor = (head + ring_length - MAXIMUM_BLOCK) % ring_length;
+            sample_count = MAXIMUM_BLOCK;
         }
         if sample_count == 0 {
             return;

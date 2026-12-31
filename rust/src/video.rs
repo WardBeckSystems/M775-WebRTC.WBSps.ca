@@ -134,7 +134,7 @@ pub(crate) fn set(body: &Value) -> Result<(), String> {
     let mut next = settings();
     next.apply(body)?;
     if let Err(write_error) = std::fs::write(settings_path(), next.json().to_string()) {
-        wbs_log::info("webrtc", &format!("video settings not kept: {write_error}"));
+        wbs_log::information("webrtc", &format!("video settings not kept: {write_error}"));
     }
     *lock(stored()) = Some(next);
     Ok(())
@@ -195,12 +195,12 @@ fn offer_to_mediamtx(settings: &Settings, name: &str, offer: &str) -> Result<(St
 fn release(settings: &Settings, name: &str, resource: &str, keep_channel: bool) {
     if !resource.is_empty() {
         if let Err(error) = agent().delete(resource).call() {
-            wbs_log::info("webrtc", &said("the end of the MediaMTX session", error));
+            wbs_log::information("webrtc", &said("the end of the MediaMTX session", error));
         }
     }
     if !keep_channel {
         if let Err(error) = agent().delete(&format!("{}/api/v1/channels/{name}", settings.gateway)).call() {
-            wbs_log::info("webrtc", &said("the end of the gateway channel", error));
+            wbs_log::information("webrtc", &said("the end of the gateway channel", error));
         }
     }
 }

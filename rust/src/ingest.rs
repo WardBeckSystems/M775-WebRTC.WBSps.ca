@@ -19,7 +19,7 @@ use str0m::format::Codec;
 use str0m::media::MediaData;
 use str0m::Rtc;
 use wbs_mxl::{engine, media_now, ClockedWriter, MxlFlow};
-use wbs_rackio::{lock, peaks_f64, MAX_BLOCK, RING_S};
+use wbs_rackio::{lock, peaks_of_double_samples, MAXIMUM_BLOCK, RING_SECONDS};
 
 /// The rate of the flow and of Opus. Why: Opus in WebRTC is always 48 kHz.
 pub(crate) const RATE: u32 = 48_000;
@@ -116,10 +116,10 @@ impl Ingest {
         let mxl_engine = engine();
         let flow_identifier = crate::flow_id(peer);
         let label = format!("WEB RTC {}", peer.to_uppercase());
-        let flow = Arc::new(MxlFlow::new(&mxl_engine.shm_base_dir(), &mxl_engine.domain_id(), &flow_identifier, &label, RATE, CHANNELS, RATE as usize * RING_S, 256, "rack"));
+        let flow = Arc::new(MxlFlow::new(&mxl_engine.shared_memory_base_folder(), &mxl_engine.domain_id(), &flow_identifier, &label, RATE, CHANNELS, RATE as usize * RING_SECONDS, 256, "rack"));
         wbs_mxl::register_flow(flow.clone());
         let decoder = Decode::new().map_err(|decoder_error| state::with(id, |session| session.error = decoder_error)).ok();
-        wbs_log::info("webrtc", &format!("WHIP session {id}: {peer} into {flow_identifier}"));
+        wbs_log::information("webrtc", &format!("WHIP session {id}: {peer} into {flow_identifier}"));
         Ingest { id, flow: Some(flow), decoder, fifo: Fifo::new(CHANNELS, RATE), writer: ClockedWriter::default(), slips_before: 0, last: None, writing: false, peak: Vec::new() }
     }
 }
@@ -132,7 +132,7 @@ impl Media for Ingest {
         }
         let channels = decoder.packet(media_data.time.numer(), &media_data.data);
         self.fifo.push(&channels);
-        peaks_f64(&channels, &mut self.peak);
+        peaks_of_double_samples(&channels, &mut self.peak);
         self.last = Some(Instant::now());
         let (peak, concealed) = (self.peak.clone(), decoder.concealed);
         state::with(self.id, |session| {
@@ -159,7 +159,7 @@ impl Media for Ingest {
         }
         self.writing = true;
         let media_time = media_now(RATE);
-        let due_samples = self.writer.due(media_time, RATE).min(MAX_BLOCK);
+        let due_samples = self.writer.due(media_time, RATE).min(MAXIMUM_BLOCK);
         if due_samples >= STEP {
             let channels = self.fifo.take(due_samples);
             self.writer.write_at(flow, media_time, &channels);
