@@ -199,21 +199,7 @@ Hold the model number M775 for 0.6 s: the board opens.
 <!-- made:use -->
 Open the XTM at [#webrtc](https://xtm.wbsps.ca/#webrtc). The [Ward-Beck Audio Tap](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap) must run on the same computer.
 
-**M775 Web RTC In**
-
-1. PUSH the bottom screw of an M7886.
-2. PUSH POP OUT there. Its own window opens.
-3. PUSH Allow when it asks for the microphone.
-4. WATCH its name come up at PEER.
-5. PICK the flow at OUT in another module.
-6. WATCH the bars move when you talk.
-
-**M775T Web RTC Out**
-
-1. TYPE localhost:8467/api/webrtc/whep/<flow> in a web player.
-2. WATCH the flow come up at INPUT.
-3. WATCH the lamp turn green: it sends.
-4. WATCH the bars. The player hears this.
+The steps of each job are in the [Manual](#manual).
 <!-- /made:use -->
 
 ## Controls
