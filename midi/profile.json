@@ -32,12 +32,15 @@
       "resources": [
         "ResourceList",
         "DeviceInfo",
-        "State",
+        "X-State",
+        "X-ParameterList",
+        "X-Blocks",
         "X-Blocks"
       ],
       "parameters": [
         {
           "path": "webrtc/turn",
+          "group": "parameter",
           "kind": "text"
         }
       ],
