@@ -176,7 +176,7 @@ export class WebRtcView {
   private camera(): void {
     if (cameraOn()) { stopCamera(); this.render(); return; }
     if (!webrtc.online) return;
-    openDotKeyboard({ title: 'CONTRIBUTOR', value: 'guest1', max: 24, done: (name) => void sendCamera(name.toLowerCase(), tapBase()).then(() => this.render(), (error: unknown) => window.alert(`CAMERA: ${error instanceof Error ? error.message : String(error)}`)) });
+    openDotKeyboard({ title: 'CONTRIBUTOR', value: 'guest1', maximum: 24, done: (name) => void sendCamera(name.toLowerCase(), tapBase()).then(() => this.render(), (error: unknown) => window.alert(`CAMERA: ${error instanceof Error ? error.message : String(error)}`)) });
   }
 
   /** Gives the API (Application Programming Interface) call of the control under the pointer. Why: the API hover shows the GET and POST of each control. */
