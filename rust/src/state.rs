@@ -30,6 +30,7 @@ impl Kind {
 }
 
 /// One session, as GET /api/webrtc gives it. Why: the `WEB RTC` face draws one module from it.
+#[derive(Clone)]
 pub(crate) struct Session {
     pub(crate) id: u64,
     pub(crate) kind: Kind,
@@ -53,7 +54,7 @@ pub(crate) struct Session {
 }
 
 /// All sessions and the settings. Why: one lock for the list.
-#[derive(Default)]
+#[derive(Clone, Default)]
 struct State {
     next: u64,
     sessions: Vec<Session>,
@@ -145,7 +146,8 @@ fn dbfs(peak: f32) -> f64 {
 
 /// Gives GET /api/webrtc. Why: lib.rs status().
 pub(crate) fn status() -> Value {
-    let state = lock(shared_state());
+    // The session threads wait for this lock: it is held for the copy only.
+    let state = lock(shared_state()).clone();
     let now = Instant::now();
     let sessions: Vec<Value> = state
         .sessions
@@ -186,7 +188,8 @@ pub(crate) fn status() -> Value {
 ///
 /// Why: lib.rs devices(). The id says the direction, so that the board of each module meters its own kind.
 pub(crate) fn devices() -> Vec<wbs_plugin::Device> {
-    let state = lock(shared_state());
+    // The session threads wait for this lock: it is held for the copy only.
+    let state = lock(shared_state()).clone();
     state.sessions
         .iter()
         .map(|session| {
