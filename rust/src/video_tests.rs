@@ -92,3 +92,15 @@ fn a_picture_is_live_only_while_running_and_connected() {
     let look = look_of(&json!({"state": "connecting", "error": "no stream", "srt": {"connected": false}, "flows": {"video": "v", "audio": ["a"]}}));
     assert_eq!(look, Look { live: false, video_flow: "v".into(), audio_flow: "a".into(), error: "no stream".into() });
 }
+
+/// The end of a session goes to the configured MediaMTX, whatever host its answer names.
+#[test]
+fn a_session_is_always_on_the_configured_host() {
+    let configured = "http://127.0.0.1:8889";
+    let wanted = "http://127.0.0.1:8889/wbs-guest/whip/session-one";
+    for location in ["/wbs-guest/whip/session-one", "http://other.example/wbs-guest/whip/session-one", "https://127.0.0.1:1/wbs-guest/whip/session-one"] {
+        assert_eq!(resource_of(configured, location), wanted, "{location}");
+    }
+    assert_eq!(resource_of(configured, "@other.example/session"), "http://127.0.0.1:8889/@other.example/session");
+    assert_eq!(resource_of(configured, ""), "");
+}
