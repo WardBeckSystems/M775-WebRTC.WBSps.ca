@@ -6,93 +6,98 @@
    "unit": "api",
    "status": "skipped",
    "why": "--no-api",
-   "date": "2026-12-27T02:40:50Z",
-   "fingerprint": "133ae354ad771190686d7318ee6794c4d8f8f91040179ffaaa4f752aeab1f0a1",
-   "shellCommit": "41e9a89719c64a253f50f5d66430210eb3c17537",
-   "moduleCommit": "19245e5c50354c183fc5704833b9cd5f248bf356",
+   "date": "2026-12-31T19:37:15Z",
+   "fingerprint": "25b82d1207d7fa9d5d96deb613c654eec758fbff8e7cea87c7f4f7b92770fa3f",
+   "shellCommit": "d7595f9c8616b9f7eef14dcadcb651ff5351822b",
+   "moduleCommit": "02424cc08982e266078be2d8798a227fb5d2a74b",
    "tools": {
     "node": "24.11",
     "chrome": "159",
     "vite": "8.3.8"
    },
-   "dependencies": "0deaeb445222"
+   "dependencies": "d1bff37f177c"
   },
   "checks": {
    "format": 1,
    "unit": "checks",
    "status": "skipped",
    "why": "none listed",
-   "date": "2026-12-27T02:40:50Z",
-   "fingerprint": "133ae354ad771190686d7318ee6794c4d8f8f91040179ffaaa4f752aeab1f0a1",
-   "shellCommit": "41e9a89719c64a253f50f5d66430210eb3c17537",
-   "moduleCommit": "19245e5c50354c183fc5704833b9cd5f248bf356",
+   "date": "2026-12-31T23:41:38Z",
+   "fingerprint": "25b82d1207d7fa9d5d96deb613c654eec758fbff8e7cea87c7f4f7b92770fa3f",
+   "shellCommit": "882f8b48904169ebe51fdf0a8711e92c3fc41209",
+   "moduleCommit": "02424cc08982e266078be2d8798a227fb5d2a74b",
    "tools": {
     "node": "24.11",
     "chrome": "159",
     "vite": "8.3.8"
    },
-   "dependencies": "0deaeb445222"
+   "dependencies": "d1bff37f177c"
   },
   "golden": {
    "format": 1,
    "unit": "golden",
    "status": "pass",
    "why": "2 view(s) as stored",
-   "date": "2026-12-27T02:40:50Z",
-   "fingerprint": "133ae354ad771190686d7318ee6794c4d8f8f91040179ffaaa4f752aeab1f0a1",
-   "shellCommit": "41e9a89719c64a253f50f5d66430210eb3c17537",
-   "moduleCommit": "19245e5c50354c183fc5704833b9cd5f248bf356",
+   "date": "2026-12-31T23:41:38Z",
+   "fingerprint": "25b82d1207d7fa9d5d96deb613c654eec758fbff8e7cea87c7f4f7b92770fa3f",
+   "shellCommit": "882f8b48904169ebe51fdf0a8711e92c3fc41209",
+   "moduleCommit": "02424cc08982e266078be2d8798a227fb5d2a74b",
    "tools": {
     "node": "24.11",
     "chrome": "159",
     "vite": "8.3.8"
    },
-   "dependencies": "0deaeb445222"
+   "dependencies": "d1bff37f177c"
   },
   "links": {
    "format": 1,
    "unit": "links",
    "status": "pass",
-   "why": "4 pages, 27 links, external skipped",
-   "date": "2026-12-27T02:40:50Z",
-   "fingerprint": "133ae354ad771190686d7318ee6794c4d8f8f91040179ffaaa4f752aeab1f0a1",
-   "shellCommit": "41e9a89719c64a253f50f5d66430210eb3c17537",
-   "moduleCommit": "19245e5c50354c183fc5704833b9cd5f248bf356",
+   "why": "5 pages (built-in check: relative paths; no anchors, no outside hosts)",
+   "date": "2026-12-31T23:41:38Z",
+   "fingerprint": "25b82d1207d7fa9d5d96deb613c654eec758fbff8e7cea87c7f4f7b92770fa3f",
+   "shellCommit": "882f8b48904169ebe51fdf0a8711e92c3fc41209",
+   "moduleCommit": "02424cc08982e266078be2d8798a227fb5d2a74b",
    "tools": {
     "node": "24.11",
     "chrome": "159",
     "vite": "8.3.8"
    },
-   "dependencies": "0deaeb445222"
+   "dependencies": "d1bff37f177c"
   },
   "rust": {
    "format": 1,
    "unit": "rust",
    "status": "skipped",
    "why": "--no-rust",
-   "date": "2026-12-27T02:40:50Z",
-   "fingerprint": "133ae354ad771190686d7318ee6794c4d8f8f91040179ffaaa4f752aeab1f0a1",
-   "shellCommit": "41e9a89719c64a253f50f5d66430210eb3c17537",
-   "moduleCommit": "19245e5c50354c183fc5704833b9cd5f248bf356",
+   "date": "2026-12-31T19:37:15Z",
+   "fingerprint": "25b82d1207d7fa9d5d96deb613c654eec758fbff8e7cea87c7f4f7b92770fa3f",
+   "shellCommit": "d7595f9c8616b9f7eef14dcadcb651ff5351822b",
+   "moduleCommit": "02424cc08982e266078be2d8798a227fb5d2a74b",
    "tools": {
     "node": "24.11",
     "chrome": "159",
     "vite": "8.3.8"
    },
-   "dependencies": "0deaeb445222"
+   "dependencies": "d1bff37f177c"
   }
  },
  "sets": {
-  "0deaeb445222": [
+  "d1bff37f177c": [
+   "SUB MODULE - WebRTC.WBSps.ca/.github/complexity-baseline.json",
+   "SUB MODULE - WebRTC.WBSps.ca/.github/workflows/complexity.yml",
    "SUB MODULE - WebRTC.WBSps.ca/.github/workflows/test.yml",
    "SUB MODULE - WebRTC.WBSps.ca/.gitignore",
+   "SUB MODULE - WebRTC.WBSps.ca/BLOCKS.md",
    "SUB MODULE - WebRTC.WBSps.ca/LICENSE",
    "SUB MODULE - WebRTC.WBSps.ca/NOTICE",
    "SUB MODULE - WebRTC.WBSps.ca/README.md",
    "SUB MODULE - WebRTC.WBSps.ca/TEST.md",
+   "SUB MODULE - WebRTC.WBSps.ca/blocks.json",
    "SUB MODULE - WebRTC.WBSps.ca/docs/bucket.png",
    "SUB MODULE - WebRTC.WBSps.ca/docs/front.png",
    "SUB MODULE - WebRTC.WBSps.ca/docs/pcb.png",
+   "SUB MODULE - WebRTC.WBSps.ca/manual.json",
    "SUB MODULE - WebRTC.WBSps.ca/midi/README.md",
    "SUB MODULE - WebRTC.WBSps.ca/midi/profile.json",
    "SUB MODULE - WebRTC.WBSps.ca/module-interface.json",
